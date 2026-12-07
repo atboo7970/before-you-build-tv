@@ -43,7 +43,8 @@ export function createRoom() {
   const S = {
     lamp: 0, bulbTarget: 0,
     light: 0, lightTarget: 0, delay: 0,
-    scroll: 0, glow: 0, running: false, lit: false, intro: 0, fps: 0
+    scroll: 0, glow: 0, running: false, lit: false, intro: 0, fps: 0,
+    dx: 0, dy: 0, tx: 0, ty: 0
   };
   let host = null;
   let wall = null;
@@ -57,6 +58,9 @@ export function createRoom() {
   let lines = [];
   let pulls = [];
   let swings = [];
+  let depths = [];
+  let lastPointer = 0;
+  let lastDx = '';
   let lastLo = '';
   let lastCo = '';
   let lastCt = '';
@@ -71,13 +75,51 @@ export function createRoom() {
     wall = opts.wall;
     lampEl = opts.lamp;
     decor = opts.decor || null;
-    frames = (opts.frames || []).map((el, i) => ({ el, tilt: i % 2 ? 0.7 : -0.9, mid: 0, k: 9, op: -1 }));
+    frames = (opts.frames || []).map((el, i) => ({ el, tilt: i % 2 ? 0.7 : -0.9, mid: 0, k: 9, op: -1, dx: 9, dy: 9 }));
     litLayers = opts.litLayers || [];
     casts = opts.casts || [];
     glows = opts.glows || [];
     measure();
     window.addEventListener('resize', measure);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    window.addEventListener('pointerleave', onLeave);
+    window.addEventListener('deviceorientation', onTilt, { passive: true });
+  }
+
+  /* عمق: ماوس على الديسكتوب، ميل الموبايل، أو سحب بالإصبع أفقيًا (مش رأسي
+     عشان مايتخانقش مع السكرول). القيم بتتخمّد وترجع للصفر لوحدها. */
+  function onPointer(e) {
+    if (e.pointerType === 'mouse') {
+      const w = window.innerWidth || 360;
+      const h = window.innerHeight || 800;
+      S.tx = clamp((e.clientX / w) * 2 - 1, -1, 1);
+      S.ty = clamp((e.clientY / h) * 2 - 1, -1, 1);
+      lastPointer = performance.now();
+    } else if (e.buttons || e.pressure > 0) {
+      const w = window.innerWidth || 360;
+      S.tx = clamp(((e.clientX / w) * 2 - 1) * 0.8, -1, 1);
+      lastPointer = performance.now();
+    }
+  }
+
+  function onLeave() {
+    S.tx = 0;
+    S.ty = 0;
+    lastPointer = 0;
+  }
+
+  function onTilt(e) {
+    if (e.gamma === null || e.beta === null) return;
+    S.tx = clamp(e.gamma / 26, -1, 1);
+    S.ty = clamp((e.beta - 52) / 26, -1, 1);
+    lastPointer = 0;
+  }
+
+  /* طبقة بتتحرك بمقدار بسيط حسب العمق — بتحل محل أي transform تاني */
+  function attachDepth(el, amp) {
+    if (!el) return;
+    depths.push({ el, amp, last: '' });
   }
 
   function measure() {
@@ -209,20 +251,50 @@ export function createRoom() {
     setVar('--pline', rgba(DARK.pline, LIGHT.pline, Lc));
     setVar('--bulbwarm', rgba(DARK.bulb, LIGHT.bulb, Lc));
 
+    // عمق: تخميد ناعم + رجوع للسكون لو مفيش حركة
+    if (lastPointer && ts - lastPointer > 1500) {
+      S.tx = 0;
+      S.ty = 0;
+    }
+    S.dx += (S.tx - S.dx) * clamp(dt * 2.6, 0, 1);
+    S.dy += (S.ty - S.dy) * clamp(dt * 2.6, 0, 1);
+    if (Math.abs(S.tx - S.dx) < 0.002 && Math.abs(S.ty - S.dy) < 0.002) {
+      S.dx = S.tx;
+      S.dy = S.ty;
+    }
+    const dx = S.dx;
+    const dy = S.dy;
+
     const y = window.scrollY || 0;
     S.scroll += (y - S.scroll) * clamp(dt * 9, 0, 1);
 
-    if (wall) wall.style.transform = 'translate3d(0,' + (-S.scroll * 0.05).toFixed(1) + 'px,0)';
-    if (decor) decor.style.transform = 'translate3d(0,' + (-S.scroll * 0.035).toFixed(1) + 'px,0)';
-    if (lampEl) lampEl.style.transform = 'translate3d(0,' + Math.max(-16, -S.scroll * 0.02).toFixed(1) + 'px,0)';
+    if (wall) wall.style.transform = 'translate3d(' + (dx * 1.6).toFixed(1) + 'px,' + (-S.scroll * 0.05 + dy * 1.6).toFixed(1) + 'px,0)';
+    if (decor) decor.style.transform = 'translate3d(' + (dx * 2.4).toFixed(1) + 'px,' + (-S.scroll * 0.035 + dy * 2.4).toFixed(1) + 'px,0)';
+    if (lampEl) lampEl.style.transform = 'translate3d(' + (dx * 2.2).toFixed(1) + 'px,' + (Math.max(-16, -S.scroll * 0.02) + dy * 2.2).toFixed(1) + 'px,0)';
+
+    const dsig = dx.toFixed(2) + ',' + dy.toFixed(2);
+    if (dsig !== lastDx) {
+      lastDx = dsig;
+      for (let i = 0; i < depths.length; i++) {
+        const d = depths[i];
+        const v = 'translate3d(' + (dx * d.amp).toFixed(1) + 'px,' + (dy * d.amp).toFixed(1) + 'px,0)';
+        if (v !== d.last) {
+          d.last = v;
+          d.el.style.transform = v;
+        }
+      }
+    }
 
     const h = window.innerHeight || 800;
     for (let i = 0; i < frames.length; i++) {
       const f = frames[i];
       const k = clamp((f.mid - S.scroll - h / 2) / h, -1.2, 1.2);
-      if (Math.abs(k - f.k) > 0.002) {
+      if (Math.abs(k - f.k) > 0.002 || f.dx !== dx || f.dy !== dy) {
         f.k = k;
-        f.el.style.transform = 'translate3d(0,' + (k * -16).toFixed(1) + 'px,0) rotate(' + f.tilt + 'deg)';
+        f.dx = dx;
+        f.dy = dy;
+        f.el.style.transform =
+          'translate3d(' + (dx * 4.6).toFixed(1) + 'px,' + (k * -16 + dy * 4.6).toFixed(1) + 'px,0) rotate(' + f.tilt + 'deg)';
       }
       // البرواز في نص الشاشة لازم يبقى معتم ١٠٠٪ — أي شفافية بتورّي اللي وراه
       const fade = Math.abs(k) < 0.32 ? 0 : Math.min(0.55, (Math.abs(k) - 0.32) * 1.15);
@@ -323,7 +395,10 @@ export function createRoom() {
   function stop() {
     S.running = false;
     window.removeEventListener('resize', measure);
+    window.removeEventListener('pointermove', onPointer);
+    window.removeEventListener('pointerleave', onLeave);
+    window.removeEventListener('deviceorientation', onTilt);
   }
 
-  return { S, attach, setBulb, setLamp, attachFlip, attachLine, attachPull, attachSwing, start, stop };
+  return { S, attach, setBulb, setLamp, attachFlip, attachLine, attachPull, attachSwing, attachDepth, start, stop };
 }

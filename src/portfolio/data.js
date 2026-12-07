@@ -29,12 +29,13 @@ export const SERVICES = [
 export const PROJECTS = [
   // كل قناة = مشروع. الحقول اللي مش عندنا مصدر ليها سايبة null، والواجهة
   // بترسم بس اللي فيه قيمة، فبياناته بتنزل من غير ما الليّاوت يتغير.
-  { t: 'إعلان مشروب طاقة — رمضان ٢٠٢٥', tag: 'تلفزيون', client: null, role: null, year: null, summary: null, stills: [] },
-  { t: 'حملة تطبيق توصيل — ريلز تفاعلية', tag: 'سوشيال', client: null, role: null, year: null, summary: null, stills: [] },
-  { t: 'إعلان مدمج في مسلسل درامي', tag: 'مدمج', client: null, role: null, year: null, summary: null, stills: [] },
-  { t: 'حملة لافتات شركة عقارية', tag: 'مطبوعات', client: null, role: null, year: null, summary: null, stills: [] },
-  { t: 'إعلان منتجات عناية شخصية', tag: 'سوشيال', client: null, role: null, year: null, summary: null, stills: [] },
-  { t: 'إعلان سلسلة مطاعم — أطقم المطبخ', tag: 'تلفزيون', client: null, role: null, year: null, summary: null, stills: [] }
+  // hue/sat: لون ضوء القناة في الأوضة. مش محتوى من موقعه، دي إضاءة بس.
+  { t: 'إعلان مشروب طاقة — رمضان ٢٠٢٥', tag: 'تلفزيون', hue: 32, sat: 68, client: null, role: null, year: null, summary: null, stills: [] },
+  { t: 'حملة تطبيق توصيل — ريلز تفاعلية', tag: 'سوشيال', hue: 192, sat: 62, client: null, role: null, year: null, summary: null, stills: [] },
+  { t: 'إعلان مدمج في مسلسل درامي', tag: 'مدمج', hue: 272, sat: 46, client: null, role: null, year: null, summary: null, stills: [] },
+  { t: 'حملة لافتات شركة عقارية', tag: 'مطبوعات', hue: 156, sat: 40, client: null, role: null, year: null, summary: null, stills: [] },
+  { t: 'إعلان منتجات عناية شخصية', tag: 'سوشيال', hue: 340, sat: 52, client: null, role: null, year: null, summary: null, stills: [] },
+  { t: 'إعلان سلسلة مطاعم — أطقم المطبخ', tag: 'تلفزيون', hue: 16, sat: 72, client: null, role: null, year: null, summary: null, stills: [] }
 ];
 
 export const QUOTES = [

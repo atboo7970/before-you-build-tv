@@ -62,6 +62,20 @@
   let gestured = false;
   let seq = 0;
   let osdTimer = 0;
+  let tuneTimer = 0;
+  let hissTimer = 0;
+  let crtEl = $state(null);
+  let picEl = $state(null);
+  let flickEl = $state(null);
+  let washA = $state(null);
+  let washB = $state(null);
+  let glowA = $state(null);
+  let glowB = $state(null);
+  let tvBoxEl = $state(null);
+  let frontTableEl = $state(null);
+  let rugEl = $state(null);
+  let washFlip = false;
+  let tvLive = $state(false);
 
   const project = $derived(PROJECTS[ch]);
 
@@ -102,28 +116,146 @@
     osdTimer = setTimeout(() => (osdShow = false), 4200);
   }
 
-  function tune(i) {
-    const next = Math.max(0, Math.min(PROJECTS.length - 1, i));
-    gesture();
+  /* ---------- لون القناة ----------
+     كل قناة بتبوّي ضوء بلونها على الحيطة والأرضية وظل البراويز.
+     الطبقات بتتبني مرة واحدة لكل قناة وبتتعمل بينهم cross-fade بالشفافية بس
+     (compositing، مفيش إعادة رسم كل فريم ولا إعادة حساب ستايل للشجرة). */
+  function washBg(p, lit) {
+    const h = p.hue ?? 34;
+    const s = p.sat ?? 55;
+    const hc = (h + 168) % 360;
+    const a = lit ? 0.12 : 0.34;
+    return (
+      'radial-gradient(118% 82% at 26% 0%, hsla(' + h + ',' + s + '%,58%,' + a + ') 0%, hsla(' + h + ',' + s + '%,50%,' + (a * 0.46).toFixed(3) + ') 40%, transparent 74%),' +
+      'linear-gradient(0deg, hsla(' + h + ',' + s + '%,40%,' + (lit ? 0.1 : 0.26) + ') 0%, transparent 34%),' +
+      'radial-gradient(92% 62% at 90% 92%, hsla(' + hc + ',' + Math.min(72, s + 10) + '%,46%,' + (lit ? 0.06 : 0.14) + ') 0%, transparent 68%)'
+    );
+  }
+
+  function glowBg(p, lit) {
+    const h = p.hue ?? 34;
+    const s = p.sat ?? 55;
+    return (
+      'radial-gradient(closest-side at 26% 4%, hsla(' + h + ',' + s + '%,62%,' + (lit ? 0.26 : 0.34) + ') 0%, hsla(' +
+      h + ',' + s + '%,52%,' + (lit ? 0.1 : 0.14) + ') 46%, transparent 76%)'
+    );
+  }
+
+  function fadeTo(el, to, dur) {
+    if (!el) return;
+    const from = parseFloat(getComputedStyle(el).opacity) || 0;
+    el.getAnimations().forEach((a) => a.cancel());
+    if (!dur) {
+      el.style.opacity = String(to);
+      return;
+    }
+    el.animate([{ opacity: from }, { opacity: to }], {
+      duration: dur,
+      easing: 'cubic-bezier(.4,0,.2,1)',
+      fill: 'forwards'
+    });
+  }
+
+  function paintPalette(instant) {
+    const p = PROJECTS[ch] || PROJECTS[0];
+    const lit = lampOn;
+    const next = washFlip ? washA : washB;
+    const prev = washFlip ? washB : washA;
+    const gn = washFlip ? glowA : glowB;
+    const gp = washFlip ? glowB : glowA;
+    washFlip = !washFlip;
+    if (!next || !gn) return;
+    const dur = instant ? 0 : 400;
+    next.style.backgroundImage = washBg(p, lit);
+    gn.style.backgroundImage = glowBg(p, lit);
+    fadeTo(next, 1, dur);
+    fadeTo(prev, 0, dur);
+    fadeTo(gn, lit ? 0.8 : 1, dur);
+    fadeTo(gp, 0, dur);
+    if (hostEl) hostEl.style.setProperty('--casttint', p.hue + ', ' + (p.sat ?? 55) + '%');
+  }
+
+  /* ---------- تسخين الشاشة ----------
+     خط أبيض بياخد الشاشة كلها، رعشة، وبعدها الصورة بتستقر. ٤٥٠ مللي. */
+  function crtWarm() {
+    if (crtEl) {
+      crtEl.animate(
+        [
+          { transform: 'scale(1,0.04)', opacity: 0.9 },
+          { transform: 'scale(1,1.07)', opacity: 1, offset: 0.4 },
+          { transform: 'scale(1,0.88)', opacity: 0.78, offset: 0.52 },
+          { transform: 'scale(1,1)', opacity: 1, offset: 0.66 },
+          { transform: 'scale(1,1)', opacity: 0 }
+        ],
+        { duration: 450, easing: 'linear' }
+      );
+    }
+    if (flickEl) {
+      flickEl.animate(
+        [
+          { opacity: 0 },
+          { opacity: 0.5, offset: 0.1 },
+          { opacity: 0.06, offset: 0.2 },
+          { opacity: 0.34, offset: 0.38 },
+          { opacity: 0.04, offset: 0.56 },
+          { opacity: 0 }
+        ],
+        { duration: 450, easing: 'steps(1,end)' }
+      );
+    }
+    if (picEl) {
+      picEl.animate(
+        [
+          { transform: 'scale(1.12,0.4)', opacity: 0, filter: 'brightness(2.6) contrast(0.5)' },
+          { transform: 'scale(1.02,1.04)', opacity: 1, filter: 'brightness(1.45) contrast(0.92)', offset: 0.58 },
+          { transform: 'scale(1,1)', opacity: 1, filter: 'brightness(1) contrast(1)' }
+        ],
+        { duration: 520, easing: 'cubic-bezier(.2,.72,.28,1)' }
+      );
+    }
+  }
+
+  /* تنقيل القناة: تشويش حقيقي، بعدين الشاشة بتسخن والصورة بتستقر */
+  function switchChannel(next) {
+    const changed = next !== ch;
     const my = ++seq;
     ch = next;
     flashOsd();
+    paintPalette(false);
     if (!tvOn) {
       tvOn = true;
       tuning = false;
       stage.setMode('playing');
       audio.click(760);
+      crtWarm();
+      return;
+    }
+    if (!changed) {
+      audio.click(900);
       return;
     }
     audio.tune();
+    audio.burst(0.15, 0.42);
+    audio.hiss(0.2);
     tuning = true;
     stage.setMode('tuning');
-    setTimeout(() => {
+    clearTimeout(tuneTimer);
+    tuneTimer = setTimeout(() => {
       if (my !== seq) return;
       tuning = false;
       stage.setMode('playing');
+      audio.hiss(0.05);
       audio.click(900);
-    }, 620);
+      crtWarm();
+      clearTimeout(hissTimer);
+      hissTimer = setTimeout(() => audio.hiss(0.015), 560);
+    }, 300);
+  }
+
+  function tune(i) {
+    const next = Math.max(0, Math.min(PROJECTS.length - 1, i));
+    gesture();
+    switchChannel(next);
   }
 
   /* اللمبة هي مفتاح النور: سحبة = لايت، سحبة تانية = دارك */
@@ -132,6 +264,7 @@
     if (lampOn) {
       lampOn = false;
       room.setLamp(false);
+      paintPalette(false);
       audio.thunk();
       try { localStorage.setItem(KEY, '0'); } catch (e) {}
       return;
@@ -148,6 +281,7 @@
     setTimeout(() => {
       lampOn = true;
       room.setLamp(true);
+      paintPalette(false);
       audio.click(720);
       try { localStorage.setItem(KEY, '1'); } catch (e) {}
     }, t + 180);
@@ -162,22 +296,22 @@
     return out;
   });
 
+  /* القياس بلَيّاوت الكروت بس (offsetLeft/offsetWidth) — التحويلات اللي
+     البندول بيكتبها مش بتلوّث الأرقام، فالكارت المختار بيقف في نص الشريط بالظبط. */
   function measureLine() {
     if (!railEl || !stripEl) return;
-    railEl.style.transform = 'translate3d(0px,0,0)';
-    const sr = stripEl.getBoundingClientRect();
-    const cards = Array.prototype.slice.call(railEl.children);
-    lineOff = cards.map((c) => {
-      const r = c.getBoundingClientRect();
-      return sr.right - r.right + r.width / 2;
-    });
     lineW = stripEl.clientWidth;
+    const pad = Math.round(lineW / 2) + 'px';
+    railEl.style.paddingLeft = pad;
+    railEl.style.paddingRight = pad;
+    const cards = Array.prototype.slice.call(railEl.children);
     railW = railEl.scrollWidth;
+    lineOff = cards.map((c) => railW - lineW / 2 - (c.offsetLeft + c.offsetWidth / 2));
   }
 
   function slipState(k) {
     const x = lineCtl && lineCtl.x ? lineCtl.x : 0;
-    const c = lineOff[k] === undefined ? 0 : lineOff[k] + x - lineW / 2;
+    const c = lineOff[k] === undefined ? 0 : lineOff[k] - x;
     const t = Math.min(1.25, Math.abs(c) / (lineW * 0.6));
     const card = lineCards[k];
     return {
@@ -190,33 +324,15 @@
   function lineTarget() {
     if (!lineOff.length) return 0;
     const i = Math.min(ch, lineOff.length - 1);
-    const tx = lineOff[i] - lineW / 2;
+    const tx = lineOff[i];
     const max = Math.max(0, railW - lineW);
     return tx < 0 ? 0 : tx > max ? max : tx;
   }
 
   function openProject(i) {
     const next = Math.max(0, Math.min(PROJECTS.length - 1, i));
-    const my = ++seq;
     gesture();
-    ch = next;
-    flashOsd();
-    if (!tvOn) {
-      tvOn = true;
-      tuning = false;
-      stage.setMode('playing');
-      audio.click(760);
-    } else {
-      audio.tune();
-      tuning = true;
-      stage.setMode('tuning');
-      setTimeout(() => {
-        if (my !== seq) return;
-        tuning = false;
-        stage.setMode('playing');
-        audio.click(900);
-      }, 520);
-    }
+    switchChannel(next);
     if (!projectOpen) {
       projectOpen = true;
       if (workFlipCtl) workFlipCtl.set(true);
@@ -233,19 +349,8 @@
   function stepProject(d) {
     const next = ch + d;
     if (next < 0 || next >= PROJECTS.length) return;
-    const my = ++seq;
     gesture();
-    ch = next;
-    flashOsd();
-    audio.tune();
-    tuning = true;
-    stage.setMode('tuning');
-    setTimeout(() => {
-      if (my !== seq) return;
-      tuning = false;
-      stage.setMode('playing');
-      audio.click(900);
-    }, 480);
+    switchChannel(next);
   }
 
   function setDrawer(on) {
@@ -348,6 +453,10 @@
     audio.init();
     if (screenEl) stage.attachScreen(screenEl);
     stage.setMode('off');
+    room.attachDepth(tvBoxEl, 5);
+    room.attachDepth(frontTableEl, 11);
+    room.attachDepth(rugEl, 3);
+    paintPalette(true);
     if (flipEl) flipCtl = room.attachFlip(flipEl);
     if (workFlipEl) workFlipCtl = room.attachFlip(workFlipEl);
     if (railEl) {
@@ -391,6 +500,13 @@
       if (el) io.observe(el);
     });
 
+    let io2 = null;
+    const workEl = document.getElementById('work');
+    if (workEl) {
+      io2 = new IntersectionObserver((es) => { for (const e of es) tvLive = e.isIntersecting; }, { rootMargin: '25% 0px 25% 0px' });
+      io2.observe(workEl);
+    }
+
     const onKey = (e) => {
       if (e.key === 'ArrowLeft') { e.preventDefault(); tune(ch + 1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); tune(ch - 1); }
@@ -401,6 +517,7 @@
       clearTimeout(t1);
       clearTimeout(t2);
       io.disconnect();
+      if (io2) io2.disconnect();
       window.removeEventListener('keydown', onKey);
       room.stop();
       stage.stop();
@@ -420,11 +537,20 @@
   <div class="skirting" aria-hidden="true"></div>
   <div class="skirting skirting-lit" use:litRef aria-hidden="true"></div>
 
+  <div class="chan-wash" aria-hidden="true">
+    <i class="cw" bind:this={washA}></i>
+    <i class="cw" bind:this={washB}></i>
+  </div>
+  <div class="chan-glow" aria-hidden="true">
+    <i class="cg" bind:this={glowA}></i>
+    <i class="cg" bind:this={glowB}></i>
+  </div>
+
   <div class="decor" bind:this={decorEl} aria-hidden="true">
     <div class="paint-wear"></div>
     <div class="small-frame"><img src={avatarUrl} alt="" /></div>
   </div>
-  <div class="rug" aria-hidden="true"></div>
+  <div class="rug" bind:this={rugEl} aria-hidden="true"></div>
 
   <button class="lamp" bind:this={lampEl} type="button" onclick={toggleLamp}
     aria-pressed={lampOn} aria-label={lampOn ? 'اطفي اللمبة (دارك مود)' : 'نوّر اللمبة (لايت مود)'}>
@@ -485,7 +611,7 @@
           <button class="btn ghost" type="button" onclick={() => go('work')}>شوف الأعمال</button>
         </div>
       </div>
-      <div class="front-table" aria-hidden="true">
+      <div class="front-table" bind:this={frontTableEl} aria-hidden="true">
         <span class="papers"></span>
         <span class="glass-cup"></span>
       </div>
@@ -584,12 +710,26 @@
               </div>
             </div>
 
-            <div class="stage-tv">
+            <div class="stage-tv" bind:this={tvBoxEl}>
               <div class="tv" onpointerdown={swipeStart} onpointerup={swipeEnd} onpointercancel={() => (swipe = null)}>
                 <div class="cabinet">
                   <div class="bezel">
-                    <div class="screen" class:tuning>
+                    <div class="screen" class:tuning class:still={!tvLive}>
+                      <div class="pic" class:live={tvOn} bind:this={picEl} aria-hidden="true">
+                        <div class="pic-in">
+                          {#if project.stills && project.stills.length}
+                            <img src={project.stills[0]} alt="" />
+                          {:else}
+                            <span class="pic-ch">{ar(ch + 1)}</span>
+                            <span class="pic-ln"></span>
+                            <span class="pic-t">{project.tag}</span>
+                          {/if}
+                        </div>
+                      </div>
                       <canvas class="noise" bind:this={screenEl} width="200" height="150" aria-hidden="true"></canvas>
+                      <div class="crt-line" bind:this={crtEl} aria-hidden="true"></div>
+                      <div class="crt-flick" bind:this={flickEl} aria-hidden="true"></div>
+                      <div class="grain" aria-hidden="true"></div>
                       <div class="mirror" class:off={tvOn} aria-hidden="true"></div>
                       <div class="cardosd" class:hide={tuning || !osdShow || !tvOn}>
                         <span class="ch">{#if ch === 0}الأحدث · {:else}القناة {/if}{ar(ch + 1)}</span>
@@ -749,6 +889,7 @@
     --pmuted: rgb(124, 115, 105);
     --pline: rgba(255, 255, 255, 0.1);
     --bulbwarm: rgb(242, 242, 242);
+    --casttint: 34, 55%;
     background: #060606;
   }
 
@@ -828,6 +969,21 @@
     will-change: opacity;
     background: linear-gradient(180deg, #a0906f, #6e6151);
   }
+
+  /* ---------- نور القناة ---------- */
+  .chan-wash { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .chan-glow {
+    position: fixed;
+    top: -30vmin;
+    left: 26%;
+    width: 170vmin;
+    height: 140vmin;
+    margin-left: -85vmin;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .cw,
+  .cg { position: absolute; inset: 0; display: block; opacity: 0; will-change: opacity; }
 
   /* ---------- اللمبة (زرار النور) ---------- */
   .lamp {
@@ -1020,7 +1176,12 @@
     bottom: 18px;
     z-index: 0;
     border-radius: 4px;
-    background: radial-gradient(112% 104% at 50% 44%, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.62) 52%, rgba(0, 0, 0, 0) 88%);
+    background: radial-gradient(
+      112% 104% at 50% 44%,
+      hsla(var(--casttint, 34, 55%), 20%, 0.95) 0%,
+      hsla(var(--casttint, 34, 55%), 28%, 0.62) 52%,
+      hsla(var(--casttint, 34, 55%), 30%, 0) 88%
+    );
     opacity: 0.66;
     will-change: opacity, transform;
   }
@@ -1287,8 +1448,8 @@
   }
 
   /* التليفزيون */
-  .stage-tv { position: relative; padding-bottom: 9px; margin: 12px 0 6px; }
-  .tv { position: relative; z-index: 2; margin: 0 auto -5px; width: min(74%, 260px); }
+  .stage-tv { position: relative; padding-bottom: 7px; margin: 7px 0 3px; }
+  .tv { position: relative; z-index: 2; margin: 0 auto -5px; width: min(86%, 288px); }
   .tabletop {
     position: absolute;
     left: 7%;
@@ -1321,6 +1482,78 @@
   }
   .noise { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; opacity: 0; transition: opacity 0.18s; }
   .screen.tuning .noise { opacity: 1; }
+  .screen { isolation: isolate; }
+  .screen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 9;
+    pointer-events: none;
+    border-radius: inherit;
+    box-shadow: inset 2px 0 0 rgba(255, 70, 90, 0.16), inset -2px 0 0 rgba(70, 190, 255, 0.15);
+  }
+  .pic {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.2s linear;
+    background: radial-gradient(120% 100% at 50% 34%, #201e1b 0%, #0c0c0b 62%, #050505 100%);
+  }
+  .pic.live { opacity: 1; }
+  .pic-in {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    animation: kenburns 24s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  .pic-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); }
+  .pic-ch {
+    font-size: clamp(56px, 19vw, 88px);
+    font-weight: 800;
+    line-height: 0.9;
+    letter-spacing: -0.05em;
+    color: rgba(248, 245, 238, 0.92);
+    text-shadow: 1px 0 rgba(255, 46, 76, 0.38), -1px 0 rgba(46, 190, 255, 0.32), 0 6px 22px rgba(0, 0, 0, 0.72);
+  }
+  .pic-ln { width: 44%; height: 1px; margin: 7px 0 5px; background: linear-gradient(90deg, transparent, rgba(240, 236, 226, 0.55), transparent); }
+  .pic-t { font-size: clamp(7px, 2.1vw, 8.5px); letter-spacing: 0.2em; color: rgba(240, 236, 226, 0.62); }
+  @keyframes kenburns {
+    0% { transform: scale(1) translate3d(0, 0, 0); }
+    100% { transform: scale(1.09) translate3d(-2%, -2.4%, 0); }
+  }
+  .crt-line {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: scale(1, 0.04);
+    transform-origin: 50% 50%;
+    pointer-events: none;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(252, 250, 244, 0.94) 44%, rgba(255, 255, 255, 0.42) 56%, rgba(255, 255, 255, 0) 100%);
+  }
+  .crt-flick { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: #fff; mix-blend-mode: screen; }
+  .screen.still .grain,
+  .screen.still .pic-in { animation-play-state: paused; }
+  .grain {
+    position: absolute;
+    inset: -20%;
+    opacity: 0.12;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/></filter><rect width='120' height='120' filter='url(%23n)' opacity='0.55'/></svg>");
+    background-size: 120px 120px;
+    animation: grain 0.8s steps(1) infinite;
+    will-change: transform;
+  }
+  @keyframes grain {
+    0% { transform: translate3d(0, 0, 0); }
+    25% { transform: translate3d(-4%, 3%, 0); }
+    50% { transform: translate3d(3%, -4%, 0); }
+    75% { transform: translate3d(-3%, -2%, 0); }
+    100% { transform: translate3d(2%, 4%, 0); }
+  }
   .mirror {
     position: absolute;
     inset: 0;
@@ -1347,22 +1580,32 @@
   .standby .small { font-size: clamp(8px, 2.3vw, 9.5px); opacity: 0.7; }
   .cardosd {
     position: absolute;
-    inset: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    padding: 10%;
-    text-align: center;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 11px 6px 4px;
+    text-align: right;
     color: #f4f4f4;
     text-shadow: 0 1px 3px #000;
     transition: opacity 0.4s ease;
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.6) 48%, rgba(0, 0, 0, 0.86) 100%);
   }
   .cardosd.hide { opacity: 0; }
-  .cardosd .ch { font-size: clamp(8px, 2.6vw, 10px); letter-spacing: 0.1em; opacity: 0.75; }
-  .cardosd .ti { font-size: clamp(10px, 3.2vw, 13px); font-weight: 800; line-height: 1.4; }
-  .cardosd .tg { font-size: clamp(8px, 2.4vw, 10px); opacity: 0.7; }
+  .cardosd .ch { display: none; }
+  .cardosd .ti {
+    font-size: 9px;
+    font-weight: 800;
+    line-height: 1.3;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cardosd .tg { display: none; }
   .scanlines {
     position: absolute;
     inset: 0;
@@ -1395,7 +1638,7 @@
   .grille { flex: 1 1 auto; width: 66%; min-height: 10px; background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.6) 0 2px, rgba(255, 255, 255, 0.05) 2px 4px); }
   .led { width: 4px; height: 4px; border-radius: 50%; background: #f6efdc; box-shadow: 0 0 6px rgba(255, 246, 219, 0.8); opacity: calc(0.15 + var(--lamp) * 0.85); }
 
-  .channels { display: grid; gap: 3px; margin-top: 9px; }
+  .channels { display: grid; gap: 2px; margin-top: 7px; }
   .channels button {
     display: grid;
     grid-template-columns: 13px 1fr auto;
@@ -1514,7 +1757,7 @@
 
   /* ---------- حبل الغسيل: ستيلز المشاريع ---------- */
   .line-strip {
-    position: relative; height: 70px; margin: 9px 0 0; overflow: hidden;
+    position: relative; height: 64px; margin: 6px 0 0; overflow: hidden;
     -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 13%, #000 87%, transparent 100%);
     mask-image: linear-gradient(90deg, transparent 0, #000 13%, #000 87%, transparent 100%);
   }
@@ -1541,7 +1784,7 @@
   .slip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 1px; }
   .slip-t { font-size: 7.6px; line-height: 1.35; font-weight: 700; }
   .slip-g { font-size: 6.8px; opacity: 0.62; }
-  .room.lit .slip { background: linear-gradient(180deg, #fbf6ea, #efe7d5); box-shadow: 0 3px 7px rgba(70, 50, 30, 0.22); }
+  .room.lit .slip { background: linear-gradient(180deg, #fffdf6, #f2ebd9); box-shadow: 0 3px 7px rgba(70, 50, 30, 0.26), 0 0 0 1px rgba(70, 50, 30, 0.14); }
   .room.lit .slip.on { box-shadow: 0 6px 13px rgba(70, 50, 30, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.14); }
 
   /* ---------- شاشة تفاصيل المشروع ---------- */

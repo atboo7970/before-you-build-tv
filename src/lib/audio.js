@@ -6,6 +6,7 @@ export function createAudio() {
   let ctx = null;
   let hissGain = null;
   let humGain = null;
+  let noiseBuf = null;
   let ready = false;
 
   function init() {
@@ -23,6 +24,7 @@ export function createAudio() {
       const buf = ctx.createBuffer(1, len, ctx.sampleRate);
       const d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      noiseBuf = buf;
       const src = ctx.createBufferSource();
       src.buffer = buf;
       src.loop = true;
@@ -67,6 +69,27 @@ export function createAudio() {
   function hiss(level) {
     if (!ready || !hissGain) return;
     hissGain.gain.setTargetAtTime(Math.max(0, level), ctx.currentTime, 0.16);
+  }
+
+  /* دفعة تشويش قصيرة على تنقيل القناة — بتدخل مع صوت البكرة وتخفت لوحدها */
+  function burst(level = 0.15, dur = 0.44) {
+    if (!ready || !noiseBuf) return;
+    const t = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuf;
+    src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(3600, t);
+    bp.frequency.exponentialRampToValueAtTime(1400, t + dur);
+    bp.Q.value = 0.5;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(level, t + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp).connect(g).connect(ctx.destination);
+    src.start(t);
+    src.stop(t + dur + 0.02);
   }
 
   function tune() {
@@ -130,5 +153,5 @@ export function createAudio() {
     o.stop(t + 0.15);
   }
 
-  return { init, hiss, tune, click, thunk, get ready() { return ready; } };
+  return { init, hiss, burst, tune, click, thunk, get ready() { return ready; } };
 }
