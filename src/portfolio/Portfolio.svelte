@@ -129,8 +129,10 @@
     const s = p.sat ?? 55;
     const hc = (h + 168) % 360;
     const a = lit ? 0.12 : 0.34;
+    // اللمبة نوّرت الأوضة؟ الضوء جاي من ناحية اللمبة. ضلمة؟ الشاشة هي النور، فالضوء بيتوزّع من وش الكارت.
+    const ox = lit ? '26% 0%' : '50% 33%';
     return (
-      'radial-gradient(118% 82% at 26% 0%, hsla(' + h + ',' + s + '%,58%,' + a + ') 0%, hsla(' + h + ',' + s + '%,50%,' + (a * 0.46).toFixed(3) + ') 40%, transparent 74%),' +
+      'radial-gradient(118% 82% at ' + ox + ', hsla(' + h + ',' + s + '%,58%,' + a + ') 0%, hsla(' + h + ',' + s + '%,50%,' + (a * 0.46).toFixed(3) + ') 40%, transparent 74%),' +
       'linear-gradient(0deg, hsla(' + h + ',' + s + '%,40%,' + (lit ? 0.1 : 0.26) + ') 0%, transparent 34%),' +
       'radial-gradient(92% 62% at 90% 92%, hsla(' + hc + ',' + Math.min(72, s + 10) + '%,46%,' + (lit ? 0.06 : 0.14) + ') 0%, transparent 68%)'
     );
@@ -140,7 +142,7 @@
     const h = p.hue ?? 34;
     const s = p.sat ?? 55;
     return (
-      'radial-gradient(closest-side at 26% 4%, hsla(' + h + ',' + s + '%,62%,' + (lit ? 0.26 : 0.34) + ') 0%, hsla(' +
+      'radial-gradient(closest-side at ' + (lit ? '26% 4%' : '50% 50%') + ', hsla(' + h + ',' + s + '%,62%,' + (lit ? 0.26 : 0.34) + ') 0%, hsla(' +
       h + ',' + s + '%,52%,' + (lit ? 0.1 : 0.14) + ') 46%, transparent 76%)'
     );
   }
@@ -479,9 +481,9 @@
     window.addEventListener('resize', measureLine);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureLine);
 
-    // أول زيارة: الأوضة بتنوّر لوحدها. لو اختار دارك قبل كده، بنسيبها ضلمة.
-    let pref = '1';
-    try { pref = localStorage.getItem(KEY) || '1'; } catch (e) {}
+    // أول زيارة: الأوضة ضلمة والتليفزيون هو النور. اللمبة بتنوّرها لو حب. اختياره بيتفتكر.
+    let pref = '0';
+    try { pref = localStorage.getItem(KEY) || '0'; } catch (e) {}
     const t1 = setTimeout(() => {
       if (pref === '1') toggleLamp();
       else showCordHint = true;
@@ -552,7 +554,6 @@
 
   <div class="decor" bind:this={decorEl} aria-hidden="true">
     <div class="paint-wear"></div>
-    <div class="small-frame"><img src={avatarUrl} alt="" /></div>
   </div>
   <div class="rug" bind:this={rugEl} aria-hidden="true"></div>
 
@@ -988,6 +989,8 @@
   }
   .cw,
   .cg { position: absolute; inset: 0; display: block; opacity: 0; will-change: opacity; }
+  /* في الدارك مود اللمبة مطفية، فالهالة بتتوسّط على الكارت (الشاشة) مش على اللمبة */
+  .room:not(.lit) .chan-glow { left: 50%; }
 
   /* ---------- اللمبة (زرار النور) ---------- */
   .lamp {
@@ -1708,17 +1711,6 @@
       radial-gradient(32% 56% at 79% 100%, rgba(96, 74, 44, 0.8), transparent 72%),
       radial-gradient(16% 30% at 93% 100%, rgba(96, 74, 44, 0.55), transparent 76%);
   }
-  .small-frame {
-    position: absolute; right: 20px; top: 46%; width: 84px; height: 57px; padding: 4px;
-    background: #171614; border-radius: 1px; transform: rotate(3.4deg);
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.7);
-  }
-  .small-frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; transform: scale(1.35); filter: grayscale(1) brightness(0.62) contrast(1.08); }
-  .room.lit .small-frame {
-    background: linear-gradient(160deg, #a5855c, #7a5c3b 60%, #5b4429);
-    box-shadow: 0 8px 16px rgba(70, 50, 30, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.25);
-  }
-  .room.lit .small-frame img { filter: grayscale(1) sepia(0.2) brightness(0.94) contrast(1.02); }
   .rug {
     position: fixed; left: -8%; right: -8%; bottom: 0; height: 122px; z-index: 0; pointer-events: none;
     border-radius: 50% 50% 0 0 / 26px 26px 0 0;
