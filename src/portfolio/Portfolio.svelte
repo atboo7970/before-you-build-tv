@@ -1442,11 +1442,25 @@
   /* ---------- عمق الأوضة: سجادة، ورق، كوباية، كابل، فيشة، برواز صغير، حيطة ---------- */
   .decor { position: fixed; inset: 0; z-index: 0; pointer-events: none; will-change: transform; }
   .paint-wear {
-    position: absolute; left: 0; right: 0; bottom: 22%; height: 56px; opacity: 0.5;
-    background: #000;
-    clip-path: polygon(0 34%, 6% 26%, 11% 33%, 17% 22%, 22% 31%, 28% 24%, 34% 32%, 40% 20%, 46% 29%, 52% 23%, 58% 33%, 64% 25%, 70% 31%, 76% 21%, 82% 30%, 88% 24%, 94% 32%, 100% 26%, 100% 100%, 0 100%);
+    position: absolute; left: 0; right: 0; bottom: 22%; height: 84px; opacity: 0.6;
+    background:
+      radial-gradient(34% 62% at 9% 100%, rgba(0, 0, 0, 0.55), transparent 72%),
+      radial-gradient(22% 40% at 27% 100%, rgba(0, 0, 0, 0.4), transparent 74%),
+      radial-gradient(40% 70% at 47% 100%, rgba(0, 0, 0, 0.5), transparent 72%),
+      radial-gradient(18% 34% at 63% 100%, rgba(0, 0, 0, 0.38), transparent 76%),
+      radial-gradient(32% 56% at 79% 100%, rgba(0, 0, 0, 0.46), transparent 72%),
+      radial-gradient(16% 30% at 93% 100%, rgba(0, 0, 0, 0.34), transparent 76%);
   }
-  .room.lit .paint-wear { background: #6f5533; opacity: 0.13; }
+  .room.lit .paint-wear {
+    opacity: 0.15;
+    background:
+      radial-gradient(34% 62% at 9% 100%, rgba(96, 74, 44, 0.9), transparent 72%),
+      radial-gradient(22% 40% at 27% 100%, rgba(96, 74, 44, 0.7), transparent 74%),
+      radial-gradient(40% 70% at 47% 100%, rgba(96, 74, 44, 0.85), transparent 72%),
+      radial-gradient(18% 34% at 63% 100%, rgba(96, 74, 44, 0.6), transparent 76%),
+      radial-gradient(32% 56% at 79% 100%, rgba(96, 74, 44, 0.8), transparent 72%),
+      radial-gradient(16% 30% at 93% 100%, rgba(96, 74, 44, 0.55), transparent 76%);
+  }
   .small-frame {
     position: absolute; right: 20px; top: 46%; width: 84px; height: 57px; padding: 4px;
     background: #171614; border-radius: 1px; transform: rotate(3.4deg);
