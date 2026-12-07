@@ -5,6 +5,7 @@
   import { createStage } from '../lib/stage.js';
   import { createAudio } from '../lib/audio.js';
   import avatarUrl from '../assets/portfolio/ramzy-avatar.jpg';
+  import bannerUrl from '../assets/portfolio/ramzy-banner.jpg';
 
   const room = createRoom();
   const stage = createStage();
@@ -27,6 +28,26 @@
   let lampEl = $state(null);
   let screenEl = $state(null);
   let flipEl = $state(null);
+  let workFlipEl = $state(null);
+  let decorEl = $state(null);
+  let stripEl = $state(null);
+  let railEl = $state(null);
+  let cardEl = $state(null);
+  let drawerEl = $state(null);
+  let workFlipCtl = null;
+  let lineCtl = null;
+  let drawerCtl = null;
+  let projectOpen = $state(false);
+  let drawerOpen = $state(false);
+  let lineW = 0;
+  let railW = 0;
+  let lineOff = [];
+  let dStart = null;
+  let dMoved = 0;
+  let dPull = 0;
+  let suppressClick = false;
+  let swings = [];
+  let lastKick = -1;
   let frameEls = [];
   let flipCtl = null;
 
@@ -133,6 +154,141 @@
     }, t + 180);
   }
 
+  const lineCards = $derived.by(() => {
+    const out = [];
+    PROJECTS.forEach((pr, i) => {
+      if (pr.stills && pr.stills.length) pr.stills.forEach((src) => out.push({ i, src, t: pr.t }));
+      else out.push({ i, src: null, t: pr.t });
+    });
+    return out;
+  });
+
+  function measureLine() {
+    if (!railEl || !stripEl) return;
+    railEl.style.transform = 'translate3d(0px,0,0)';
+    const sr = stripEl.getBoundingClientRect();
+    const cards = Array.prototype.slice.call(railEl.children);
+    lineOff = cards.map((c) => {
+      const r = c.getBoundingClientRect();
+      return sr.right - r.right + r.width / 2;
+    });
+    lineW = stripEl.clientWidth;
+    railW = railEl.scrollWidth;
+  }
+
+  function lineTarget() {
+    if (!lineOff.length) return 0;
+    const i = Math.min(ch, lineOff.length - 1);
+    const tx = lineOff[i] - lineW / 2;
+    const max = Math.max(0, railW - lineW);
+    return tx < 0 ? 0 : tx > max ? max : tx;
+  }
+
+  function openProject(i) {
+    const next = Math.max(0, Math.min(PROJECTS.length - 1, i));
+    const my = ++seq;
+    gesture();
+    ch = next;
+    flashOsd();
+    if (!tvOn) {
+      tvOn = true;
+      tuning = false;
+      stage.setMode('playing');
+      audio.click(760);
+    } else {
+      audio.tune();
+      tuning = true;
+      stage.setMode('tuning');
+      setTimeout(() => {
+        if (my !== seq) return;
+        tuning = false;
+        stage.setMode('playing');
+        audio.click(900);
+      }, 520);
+    }
+    if (!projectOpen) {
+      projectOpen = true;
+      if (workFlipCtl) workFlipCtl.set(true);
+    }
+  }
+
+  function closeProject() {
+    gesture();
+    projectOpen = false;
+    if (workFlipCtl) workFlipCtl.set(false);
+    audio.click(600);
+  }
+
+  function stepProject(d) {
+    const next = ch + d;
+    if (next < 0 || next >= PROJECTS.length) return;
+    const my = ++seq;
+    gesture();
+    ch = next;
+    flashOsd();
+    audio.tune();
+    tuning = true;
+    stage.setMode('tuning');
+    setTimeout(() => {
+      if (my !== seq) return;
+      tuning = false;
+      stage.setMode('playing');
+      audio.click(900);
+    }, 480);
+  }
+
+  function setDrawer(on) {
+    if (on === drawerOpen) return;
+    drawerOpen = on;
+    gesture();
+    audio.click(on ? 520 : 380);
+    if (drawerCtl) drawerCtl.release(on);
+  }
+
+  function drawerDown(e) {
+    dStart = e.clientY;
+    dMoved = 0;
+    dPull = drawerOpen ? 1 : 0;
+    if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId);
+  }
+
+  function drawerMove(e) {
+    if (dStart === null) return;
+    dMoved = e.clientY - dStart;
+    const dy = dPull * 58 + dMoved;
+    if (drawerCtl) drawerCtl.drag(dy <= 0 ? 0 : 1 - Math.exp(-dy / 55));
+  }
+
+  function drawerUp() {
+    if (dStart === null) return;
+    const dy = dPull * 58 + dMoved;
+    const open = dy > 44;
+    dStart = null;
+    suppressClick = true;
+    drawerOpen = open;
+    gesture();
+    audio.click(open ? 520 : 380);
+    if (drawerCtl) drawerCtl.release(open);
+  }
+
+  function drawerClick() {
+    if (suppressClick) {
+      suppressClick = false;
+      return;
+    }
+    setDrawer(!drawerOpen);
+  }
+
+  $effect(() => {
+    const i = ch;
+    if (i === lastKick) return;
+    const prev = lastKick;
+    lastKick = i;
+    if (!swings.length) return;
+    if (swings[i]) swings[i].kick(82);
+    if (prev >= 0 && swings[prev]) swings[prev].kick(-44);
+  });
+
   function flipFrame() {
     gesture();
     flipped = !flipped;
@@ -175,13 +331,35 @@
   }
 
   onMount(() => {
-    room.attach({ host: hostEl, wall: wallEl, lamp: lampEl, frames: frameEls, litLayers, casts, glows });
+    room.attach({ host: hostEl, wall: wallEl, lamp: lampEl, decor: decorEl, frames: frameEls, litLayers, casts, glows });
     room.start();
     // الصوت بيتجهّز وقت التحميل، مش وقت أول لمسة (عشان التحويل يفضل ناعم)
     audio.init();
     if (screenEl) stage.attachScreen(screenEl);
     stage.setMode('off');
     if (flipEl) flipCtl = room.attachFlip(flipEl);
+    if (workFlipEl) workFlipCtl = room.attachFlip(workFlipEl);
+    if (railEl) {
+      measureLine();
+      lineCtl = room.attachLine(railEl, lineTarget);
+      swings = Array.prototype.slice.call(railEl.children).map((el, k) =>
+        room.attachSwing(el, () => {
+          const card = lineCards[k];
+          if (card && card.i === ch) return 0;
+          return k % 2 ? 1.4 : -1.7;
+        })
+      );
+    }
+    if (cardEl && drawerEl) {
+      drawerCtl = room.attachPull((v) => {
+        cardEl.style.transform =
+          'translate3d(0,' + ((1 - v) * 58).toFixed(1) + 'px,0) rotate(' + (-1.2 + v * 1.2).toFixed(2) + 'deg)';
+        cardEl.style.opacity = Math.min(1, Math.max(0, (v - 0.15) * 2.4)).toFixed(2);
+        drawerEl.style.transform = 'translate3d(0,' + (v * 6).toFixed(1) + 'px,0)';
+      });
+    }
+    window.addEventListener('resize', measureLine);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureLine);
 
     // أول زيارة: الأوضة بتنوّر لوحدها. لو اختار دارك قبل كده، بنسيبها ضلمة.
     let pref = '1';
@@ -236,6 +414,12 @@
   <div class="floor floor-lit" use:litRef aria-hidden="true"></div>
   <div class="skirting" aria-hidden="true"></div>
   <div class="skirting skirting-lit" use:litRef aria-hidden="true"></div>
+
+  <div class="decor" bind:this={decorEl} aria-hidden="true">
+    <div class="paint-wear"></div>
+    <div class="small-frame"><img src={bannerUrl} alt="" /></div>
+  </div>
+  <div class="rug" aria-hidden="true"></div>
 
   <button class="lamp" bind:this={lampEl} type="button" onclick={toggleLamp}
     aria-pressed={lampOn} aria-label={lampOn ? 'اطفي اللمبة (دارك مود)' : 'نوّر اللمبة (لايت مود)'}>
@@ -296,7 +480,10 @@
           <button class="btn ghost" type="button" onclick={() => go('work')}>شوف الأعمال</button>
         </div>
       </div>
-      <div class="front-table" aria-hidden="true"></div>
+      <div class="front-table" aria-hidden="true">
+        <span class="papers"></span>
+        <span class="glass-cup"></span>
+      </div>
     </section>
 
     <!-- ٠٢ عنّي: البرواز بيتقلب -->
@@ -364,11 +551,33 @@
       <div class="frame-slot" use:frameRef>
         <div class="cast" use:castRef aria-hidden="true"></div>
         <div class="hang" aria-hidden="true"></div>
-        <div class="frame">
+        <div class="frame flip-frame">
+          <div class="flipper work-flipper" bind:this={workFlipEl}>
+          <div class="face">
           <div class="sheet work">
             <span class="paper" use:litRef aria-hidden="true"></span>
             <span class="kicker">أعمالي</span>
             <h2>نماذج من الحملات والإعلانات</h2>
+
+            <div class="line-strip" bind:this={stripEl}>
+              <svg class="wire" viewBox="0 0 300 18" preserveAspectRatio="none" aria-hidden="true">
+                <path class="wcast" d="M0 2 Q150 16 300 2" />
+                <path class="wline" d="M0 2 Q150 16 300 2" />
+              </svg>
+              <div class="line-rail" bind:this={railEl}>
+                {#each lineCards as c, k (k)}
+                  <div class="slip" class:on={c.i === ch}>
+                    <span class="peg" aria-hidden="true"></span>
+                    {#if c.src}
+                      <img src={c.src} alt={c.t} />
+                    {:else}
+                      <span class="slip-t" dir="rtl">{c.t}</span>
+                      <span class="slip-g" dir="rtl">{PROJECTS[c.i].tag}</span>
+                    {/if}
+                  </div>
+                {/each}
+              </div>
+            </div>
 
             <div class="stage-tv">
               <div class="tv" onpointerdown={swipeStart} onpointerup={swipeEnd} onpointercancel={() => (swipe = null)}>
@@ -378,7 +587,7 @@
                       <canvas class="noise" bind:this={screenEl} width="200" height="150" aria-hidden="true"></canvas>
                       <div class="mirror" class:off={tvOn} aria-hidden="true"></div>
                       <div class="cardosd" class:hide={tuning || !osdShow || !tvOn}>
-                        <span class="ch">القناة {ar(ch + 1)}</span>
+                        <span class="ch">{#if ch === 0}الأحدث · {:else}القناة {/if}{ar(ch)}</span>
                         <span class="ti">{project.t}</span>
                         <span class="tg">{project.tag} · {YEAR}</span>
                       </div>
@@ -396,14 +605,14 @@
                       role="slider"
                       tabindex="0"
                       aria-label="بكرة القنوات"
-                      aria-valuemin="1"
-                      aria-valuemax={PROJECTS.length}
-                      aria-valuenow={ch + 1}
-                      style="--rot:{(ch - 1) * 34}deg"
+                      aria-valuemin="0"
+                      aria-valuemax={PROJECTS.length - 1}
+                      aria-valuenow={ch}
+                      style="--rot:{ch * 34}deg"
                       onpointerdown={knobDown}
                       onpointermove={knobMove}
-                      onclick={() => tune(ch + 1)}
-                      onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tune(ch + 1); } }}>
+                      onclick={() => tune(Math.min(PROJECTS.length - 1, ch + 1))}
+                      onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tune(Math.min(PROJECTS.length - 1, ch + 1)); } }}>
                       <span class="knob-mark"></span>
                     </div>
                     <div class="knobcap">CH</div>
@@ -417,13 +626,48 @@
 
             <div class="channels" role="tablist" aria-label="الحملات">
               {#each PROJECTS as p, i}
-                <button type="button" role="tab" aria-selected={tvOn && i === ch} class:on={tvOn && i === ch} onclick={() => tune(i)}>
-                  <span class="n">{ar(i + 1)}</span>
-                  <span class="t">{p.t}</span>
+                <button type="button" role="tab" aria-selected={tvOn && i === ch} class:on={tvOn && i === ch} class:first={i === 0} onclick={() => openProject(i)}>
+                  <span class="n">{ar(i)}</span>
+                  <span class="t">{p.t}{#if i === 0}<span class="fresh">الأحدث</span>{/if}</span>
                   <span class="g">{p.tag}</span>
                 </button>
               {/each}
             </div>
+          </div>
+          </div>
+          <div class="face back">
+            <div class="sheet work-detail">
+              <span class="paper" use:litRef aria-hidden="true"></span>
+              <div class="dcard">
+                <div class="dtop">
+                  <span class="dch">{ar(ch)}</span>
+                  <span class="kicker">{#if ch === 0}الأحدث · {:else}القناة {/if}{ar(ch)} من {ar(PROJECTS.length - 1)}</span>
+                </div>
+                <h2 class="dtitle">{project.t}</h2>
+                <span class="dtag">{project.tag}{#if ch === 0} · الأحدث{/if}</span>
+                {#if project.summary}<p class="body dsum">{project.summary}</p>{/if}
+                {#if project.client || project.role || project.year}
+                  <dl class="dfields">
+                    {#if project.client}<div><dt>العميل</dt><dd>{project.client}</dd></div>{/if}
+                    {#if project.role}<div><dt>الشغل</dt><dd>{project.role}</dd></div>{/if}
+                    {#if project.year}<div><dt>السنة</dt><dd>{project.year}</dd></div>{/if}
+                  </dl>
+                {:else}
+                  <p class="dnote">العميل والسنة والشغل مش منشورين على موقعه لحد الآن.</p>
+                {/if}
+                {#if project.stills && project.stills.length}
+                  <div class="dstills">
+                    {#each project.stills as st}<img src={st} alt={project.t} />{/each}
+                  </div>
+                {/if}
+              </div>
+              <div class="dnav">
+                <button type="button" onclick={() => stepProject(-1)} disabled={ch === 0}>السابق</button>
+                <button type="button" class="dback" onclick={closeProject}>الفهرس</button>
+                <button type="button" onclick={() => stepProject(1)} disabled={ch === PROJECTS.length - 1}>التالي</button>
+              </div>
+            </div>
+          </div>
           </div>
         </div>
       </div>
@@ -454,6 +698,27 @@
                   <cite>{q.n} — {q.r}</cite>
                 </blockquote>
               {/each}
+            </div>
+            <div class="drawer-unit">
+              <div class="drawer-card" bind:this={cardEl} aria-hidden={!drawerOpen}>
+                <span class="dc-name">{NAME}</span>
+                <span class="dc-role">{ROLE}</span>
+                <span class="dc-meta">القاهرة · {CONTACT.email}</span>
+              </div>
+              <button
+                class="drawer"
+                bind:this={drawerEl}
+                type="button"
+                aria-expanded={drawerOpen}
+                aria-label="افتح درج كارت التواصل"
+                onpointerdown={drawerDown}
+                onpointermove={drawerMove}
+                onpointerup={drawerUp}
+                onpointercancel={drawerUp}
+                onclick={drawerClick}>
+                <span class="handle" aria-hidden="true"></span>
+                <span>اسحب</span>
+              </button>
             </div>
           </div>
         </div>
@@ -1164,7 +1429,7 @@
   .room.lit .cta { color: #f8f2e6; }
   .links { display: flex; gap: 12px; margin-bottom: 12px; }
   .links a { font-size: 11px; color: var(--pink); text-decoration: none; border-bottom: 1px solid var(--pline); padding-bottom: 1px; }
-  .quotes { display: grid; gap: 8px; }
+  .quotes { display: grid; gap: 7px; }
   .quotes blockquote {
     margin: 0;
     padding: 8px 10px;
@@ -1174,4 +1439,200 @@
   }
   .quotes p { margin: 0 0 4px; font-size: clamp(10.5px, 2.9vw, 12px); line-height: 1.65; color: var(--pink); opacity: 0.88; }
   .quotes cite { font-size: 9.5px; color: var(--pmuted); font-style: normal; }
+  /* ---------- عمق الأوضة: سجادة، ورق، كوباية، كابل، فيشة، برواز صغير، حيطة ---------- */
+  .decor { position: fixed; inset: 0; z-index: 0; pointer-events: none; will-change: transform; }
+  .paint-wear {
+    position: absolute; left: 0; right: 0; bottom: 22%; height: 56px; opacity: 0.5;
+    background: #000;
+    clip-path: polygon(0 34%, 6% 26%, 11% 33%, 17% 22%, 22% 31%, 28% 24%, 34% 32%, 40% 20%, 46% 29%, 52% 23%, 58% 33%, 64% 25%, 70% 31%, 76% 21%, 82% 30%, 88% 24%, 94% 32%, 100% 26%, 100% 100%, 0 100%);
+  }
+  .room.lit .paint-wear { background: #6f5533; opacity: 0.13; }
+  .small-frame {
+    position: absolute; right: 20px; top: 46%; width: 84px; height: 57px; padding: 4px;
+    background: #171614; border-radius: 1px; transform: rotate(3.4deg);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.7);
+  }
+  .small-frame img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(0.5) contrast(1.1); }
+  .room.lit .small-frame {
+    background: linear-gradient(160deg, #a5855c, #7a5c3b 60%, #5b4429);
+    box-shadow: 0 8px 16px rgba(70, 50, 30, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.25);
+  }
+  .room.lit .small-frame img { filter: grayscale(1) sepia(0.22) brightness(0.9) contrast(1.02); }
+  .rug {
+    position: fixed; left: -8%; right: -8%; bottom: 0; height: 122px; z-index: 0; pointer-events: none;
+    border-radius: 50% 50% 0 0 / 26px 26px 0 0;
+    background:
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0 2px, transparent 2px 13px),
+      linear-gradient(180deg, #2d2822, #1d1915 70%, #151210);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  }
+  .rug::after { content: ""; position: absolute; inset: 7px 16px 0; border-top: 1px solid rgba(255, 255, 255, 0.045); border-radius: 50% 50% 0 0 / 20px 20px 0 0; }
+  .room.lit .rug {
+    background:
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 2px, transparent 2px 13px),
+      linear-gradient(180deg, #8d5c48, #71463a 70%, #5a3630);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+  .room.lit .rug::after { border-top-color: rgba(0, 0, 0, 0.14); }
+
+  .papers {
+    position: absolute; bottom: 100%; left: 13px; width: 44px; height: 8px; border-radius: 1px;
+    background: #ddd6c6; transform: rotate(-1.6deg);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), inset 0 1px 0 #efe8d8;
+  }
+  .room.lit .papers { background: #f4ecdb; box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18), inset 0 1px 0 #fffdf7; }
+  .glass-cup {
+    position: absolute; bottom: 100%; left: 63px; width: 14px; height: 23px; border-radius: 2px 2px 5px 5px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.05) 62%, rgba(255, 255, 255, 0.18));
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+  }
+  .room.lit .glass-cup { background: linear-gradient(90deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.14) 62%, rgba(255, 255, 255, 0.4)); box-shadow: 0 4px 8px rgba(80, 58, 32, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.7); }
+
+  /* ---------- حبل الغسيل: ستيلز المشاريع ---------- */
+  .line-strip { position: relative; height: 70px; margin: 9px 0 0; overflow: hidden; }
+  .wire { position: absolute; left: 0; top: 0; width: 100%; height: 17px; }
+  .wire path { fill: none; stroke: rgba(226, 220, 208, 0.28); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .room.lit .wire path { stroke: rgba(72, 54, 34, 0.38); }
+  .line-rail { position: absolute; top: 11px; right: 0; display: flex; gap: 6px; padding: 0 92px; will-change: transform; }
+  .slip {
+    position: relative; flex: 0 0 60px; width: 60px; height: 50px; padding: 5px 4px 4px;
+    border-radius: 1px; direction: rtl; display: flex; flex-direction: column; gap: 2px;
+    align-items: center; justify-content: center; text-align: center;
+    background: linear-gradient(180deg, #e8e1d1, #d8d0be); color: #241f19;
+    box-shadow: 0 3px 7px rgba(0, 0, 0, 0.5);
+    transform: rotate(-1.7deg); opacity: 0.6;
+    transition: opacity 0.18s, box-shadow 0.18s;
+  }
+  .slip:nth-child(even) { transform: rotate(1.4deg); }
+  .slip.on { opacity: 1; }
+  .slip .peg {
+    position: absolute; top: -6px; left: 50%; margin-left: -3px; width: 6px; height: 11px; border-radius: 1px;
+    background: linear-gradient(180deg, #d3c7a6, #8f8264);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  }
+  .slip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 1px; }
+  .slip-t { font-size: 7.6px; line-height: 1.35; font-weight: 700; }
+  .slip-g { font-size: 6.8px; opacity: 0.62; }
+  .room.lit .slip { background: linear-gradient(180deg, #fbf6ea, #efe7d5); box-shadow: 0 3px 7px rgba(70, 50, 30, 0.22); }
+  .room.lit .slip.on { box-shadow: 0 6px 13px rgba(70, 50, 30, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.14); }
+
+  /* ---------- شاشة تفاصيل المشروع ---------- */
+  .work-flipper { height: 514px; }
+  .work-detail { display: flex; flex-direction: column; justify-content: center; padding: 15px 14px 74px; }
+  .dtop { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .dnum { font-size: 32px; font-weight: 800; line-height: 0.9; opacity: 0.13; letter-spacing: -0.03em; }
+  .work-detail .dnum { color: var(--pink); }
+  .dtitle { margin: 7px 0 0; font-size: clamp(13px, 3.9vw, 16px); line-height: 1.45; }
+  .dtag {
+    align-self: flex-start; margin-top: 7px; padding: 2px 7px; font-size: 9px; letter-spacing: 0.06em;
+    color: var(--pink); border: 1px solid var(--pline); border-radius: 999px; opacity: 0.82;
+  }
+  .dsum { margin-top: 9px; }
+  .dnote {
+    margin: 14px 0 0; padding: 9px 10px; font-size: 9.5px; line-height: 1.7; color: var(--pmuted);
+    border: 1px dashed var(--pline); border-radius: 2px;
+  }
+  .dfields { margin: 14px 0 0; display: grid; gap: 0; }
+  .dfields div { display: grid; grid-template-columns: 44px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid var(--pline); }
+  .dfields dt { font-size: 9.5px; color: var(--pmuted); }
+  .dfields dd { margin: 0; font-size: clamp(10.5px, 3vw, 12px); color: var(--pink); line-height: 1.5; }
+  .dstills { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 12px; }
+  .dstills img { width: 100%; height: 62px; object-fit: cover; filter: grayscale(1); border-radius: 1px; }
+  .dnav { position: absolute; left: 14px; right: 14px; bottom: 13px; display: flex; gap: 6px; }
+  .dnav button {
+    flex: 1 1 0; font: inherit; font-size: 10.5px; padding: 9px 4px; border-radius: 2px;
+    border: 1px solid var(--pline); background: none; color: var(--pink); cursor: pointer;
+  }
+  .dnav button:disabled { opacity: 0.28; cursor: default; }
+  .dnav .dback { font-weight: 800; background: var(--pink); color: #14110e; border-color: transparent; }
+  .room.lit .dnav .dback { background: #1a1610; color: #f8f2e6; }
+
+  .fresh {
+    display: inline-block; margin-right: 6px; padding: 0 4px; font-size: 7.6px; letter-spacing: 0;
+    border: 1px solid currentColor; border-radius: 8px; opacity: 0.66; vertical-align: 1px;
+  }
+
+  /* ---------- درج كارت التواصل ---------- */
+  .drawer-unit { position: relative; height: 80px; margin-top: 9px; overflow: hidden; }
+  .drawer-card {
+    position: absolute; left: 6px; right: 6px; top: 0; height: 56px; padding: 6px 11px;
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    border-radius: 2px; color: #241f19; opacity: 0; will-change: transform, opacity;
+    background-image: repeating-linear-gradient(180deg, transparent 0 13px, rgba(60, 46, 28, 0.055) 13px 14px),
+      linear-gradient(180deg, #f8f2e3, #e9e1ce);
+    box-shadow: 0 5px 13px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(0, 0, 0, 0.2);
+  }
+  .dc-name { font-size: 12px; font-weight: 800; }
+  .dc-role { font-size: 9.5px; opacity: 0.74; }
+  .dc-meta { font-size: 9px; opacity: 0.6; }
+  .drawer {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 22px;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    font: inherit; font-size: 9px; letter-spacing: 0.06em; color: var(--pmuted);
+    border: 0; border-radius: 2px 2px 0 0; cursor: grab; touch-action: none; will-change: transform;
+    background-image:
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 9px),
+      linear-gradient(180deg, #4a463f, #2b2825 70%, #1c1a17);
+    box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.1) inset, 0 6px 14px rgba(0, 0, 0, 0.5);
+  }
+  .drawer .handle { width: 26px; height: 4px; border-radius: 2px; background: linear-gradient(180deg, #cba96a, #8a6f3c); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); }
+  .room.lit .drawer {
+    color: rgba(40, 30, 18, 0.72);
+    background-image:
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 9px),
+      linear-gradient(180deg, #a9885e, #806444 70%, #5d4629);
+    box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.3) inset, 0 6px 14px rgba(80, 60, 35, 0.3);
+  }
+  /* الحبل: ظل على الحيطة، مسمارين في الطرفين، ومشابك ليها وزن */
+  .wire .wcast { fill: none; stroke: rgba(0, 0, 0, 0.42); stroke-width: 2.6; vector-effect: non-scaling-stroke; transform: translate(2px, 4px); }
+  .wire .wline { fill: none; stroke: rgba(232, 226, 214, 0.42); stroke-width: 1.1; vector-effect: non-scaling-stroke; }
+  .room.lit .wire .wcast { stroke: rgba(70, 50, 28, 0.26); }
+  .room.lit .wire .wline { stroke: rgba(58, 44, 28, 0.55); }
+  .line-strip::before,
+  .line-strip::after {
+    content: ""; position: absolute; top: -1px; width: 3px; height: 3px; border-radius: 50%;
+    background: rgba(214, 206, 190, 0.5); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); z-index: 2;
+  }
+  .line-strip::before { right: 0; }
+  .line-strip::after { left: 0; }
+  .slip::before {
+    content: ""; position: absolute; top: -3px; left: 50%; width: 12px; height: 5px; margin-left: -6px;
+    background: radial-gradient(closest-side, rgba(0, 0, 0, 0.4), transparent); z-index: 1;
+  }
+  .slip .peg::before {
+    content: ""; position: absolute; inset: 0; border-radius: 1px;
+    background: linear-gradient(180deg, #e2d5b4, #a4956f 58%, #6f6350);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  }
+  .slip .peg::after {
+    content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 1.5px;
+    background: linear-gradient(90deg, transparent, rgba(88, 78, 58, 0.95), transparent);
+  }
+  .slip .peg { z-index: 3; background: none; box-shadow: none; }
+  .slip.on { box-shadow: 0 7px 15px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.2); }
+  .room.lit .slip.on { box-shadow: 0 7px 15px rgba(70, 50, 30, 0.34), 0 0 0 1px rgba(0, 0, 0, 0.16); }
+
+  /* تفاصيل المشروع: كارت قناة مطبوع في نص الشاشة */
+  .dcard {
+    position: relative; z-index: 1; width: 100%; padding: 13px 13px 12px; border-radius: 3px;
+    border: 1px solid var(--pline); background: #22201e;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transform: rotate(-0.5deg);
+  }
+  .room.lit .dcard {
+    background: linear-gradient(180deg, #fdf9ef, #f6efe0); border-color: rgba(90, 68, 40, 0.3);
+    box-shadow: 0 12px 26px rgba(70, 50, 30, 0.26), 0 1px 0 #fffdf7 inset;
+  }
+  .dch {
+    display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px;
+    font-size: 17px; font-weight: 800; color: var(--pink);
+    border: 1px solid var(--pline); border-radius: 3px;
+  }
+  .room.lit .dch { border-color: rgba(90, 68, 40, 0.28); }
+  .dtop { display: flex; align-items: center; gap: 9px; }
+
+  /* القناة صفر: الأحدث */
+  .channels button.first .n { color: #cba96a; opacity: 1; }
+  .channels button.first.on .n { color: rgba(0, 0, 0, 0.6); }
+  .room.lit .channels button.first.on .n { color: rgba(255, 255, 255, 0.66); }
 </style>

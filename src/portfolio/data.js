@@ -27,12 +27,14 @@ export const SERVICES = [
 
 // الأعمال: نفس العناوين والتصنيفات اللي على موقعه
 export const PROJECTS = [
-  { t: 'إعلان مشروب طاقة — رمضان ٢٠٢٥', tag: 'تلفزيون' },
-  { t: 'حملة تطبيق توصيل — ريلز تفاعلية', tag: 'سوشيال' },
-  { t: 'إعلان مدمج في مسلسل درامي', tag: 'مدمج' },
-  { t: 'حملة لافتات شركة عقارية', tag: 'مطبوعات' },
-  { t: 'إعلان منتجات عناية شخصية', tag: 'سوشيال' },
-  { t: 'إعلان سلسلة مطاعم — أطقم المطبخ', tag: 'تلفزيون' }
+  // كل قناة = مشروع. الحقول اللي مش عندنا مصدر ليها سايبة null، والواجهة
+  // بترسم بس اللي فيه قيمة، فبياناته بتنزل من غير ما الليّاوت يتغير.
+  { t: 'إعلان مشروب طاقة — رمضان ٢٠٢٥', tag: 'تلفزيون', client: null, role: null, year: null, summary: null, stills: [] },
+  { t: 'حملة تطبيق توصيل — ريلز تفاعلية', tag: 'سوشيال', client: null, role: null, year: null, summary: null, stills: [] },
+  { t: 'إعلان مدمج في مسلسل درامي', tag: 'مدمج', client: null, role: null, year: null, summary: null, stills: [] },
+  { t: 'حملة لافتات شركة عقارية', tag: 'مطبوعات', client: null, role: null, year: null, summary: null, stills: [] },
+  { t: 'إعلان منتجات عناية شخصية', tag: 'سوشيال', client: null, role: null, year: null, summary: null, stills: [] },
+  { t: 'إعلان سلسلة مطاعم — أطقم المطبخ', tag: 'تلفزيون', client: null, role: null, year: null, summary: null, stills: [] }
 ];
 
 export const QUOTES = [

@@ -53,6 +53,10 @@ export function createRoom() {
   let litLayers = [];
   let casts = [];
   let glows = [];
+  let decor = null;
+  let lines = [];
+  let pulls = [];
+  let swings = [];
   let lastLo = '';
   let lastCo = '';
   let lastCt = '';
@@ -66,6 +70,7 @@ export function createRoom() {
     host = opts.host;
     wall = opts.wall;
     lampEl = opts.lamp;
+    decor = opts.decor || null;
     frames = (opts.frames || []).map((el, i) => ({ el, tilt: i % 2 ? 0.7 : -0.9, mid: 0, k: 9, op: -1 }));
     litLayers = opts.litLayers || [];
     casts = opts.casts || [];
@@ -104,6 +109,48 @@ export function createRoom() {
     return {
       set(on) {
         f.target = on ? 1 : 0;
+      }
+    };
+  }
+
+  /* حبل الغسيل: ريل بيتزحلق لنص الشاشة على القناة المختارة */
+  function attachLine(el, target) {
+    const l = { el, target, x: null, last: null };
+    lines.push(l);
+    return l;
+  }
+
+  /* درج: سحب مباشر بإحساس مقاومة، وبعدها سبرينج بيعدّي شوية وبيرجع */
+  function attachPull(apply) {
+    const p = { apply, v: 0, target: 0, vel: 0 };
+    pulls.push(p);
+    return {
+      set(on) {
+        p.target = on ? 1 : 0;
+      },
+      drag(v) {
+        p.v = v < 0 ? 0 : v > 1.06 ? 1.06 : v;
+        p.target = p.v;
+        p.vel = 0;
+        p.apply(p.v);
+      },
+      release(on) {
+        p.target = on ? 1 : 0;
+        p.vel = on ? 0.9 : -0.9;
+      },
+      value() {
+        return p.v;
+      }
+    };
+  }
+
+  /* الستيلز المعلقة على الحبل: بندول حوالين المشبك */
+  function attachSwing(el, getBase) {
+    const s = { el, getBase, a: 0, v: 0, b: null, dirty: true };
+    swings.push(s);
+    return {
+      kick(d) {
+        s.v += d;
       }
     };
   }
@@ -166,6 +213,7 @@ export function createRoom() {
     S.scroll += (y - S.scroll) * clamp(dt * 9, 0, 1);
 
     if (wall) wall.style.transform = 'translate3d(0,' + (-S.scroll * 0.05).toFixed(1) + 'px,0)';
+    if (decor) decor.style.transform = 'translate3d(0,' + (-S.scroll * 0.035).toFixed(1) + 'px,0)';
     if (lampEl) lampEl.style.transform = 'translate3d(0,' + Math.max(-16, -S.scroll * 0.02).toFixed(1) + 'px,0)';
 
     const h = window.innerHeight || 800;
@@ -176,7 +224,9 @@ export function createRoom() {
         f.k = k;
         f.el.style.transform = 'translate3d(0,' + (k * -16).toFixed(1) + 'px,0) rotate(' + f.tilt + 'deg)';
       }
-      const op = (1 - Math.min(0.55, Math.abs(k) * 0.8)) * S.intro;
+      // البرواز في نص الشاشة لازم يبقى معتم ١٠٠٪ — أي شفافية بتورّي اللي وراه
+      const fade = Math.abs(k) < 0.32 ? 0 : Math.min(0.55, (Math.abs(k) - 0.32) * 1.15);
+      const op = (1 - fade) * S.intro;
       if (Math.abs(op - f.op) > 0.01) {
         f.op = op;
         f.el.style.opacity = op.toFixed(2);
@@ -192,6 +242,55 @@ export function createRoom() {
       f.v += f.vel * dt;
       if (Math.abs(f.v - f.target) < 0.002 && Math.abs(f.vel) < 0.02) { f.v = f.target; f.vel = 0; }
       f.el.style.transform = 'rotateY(' + (f.v * 180).toFixed(2) + 'deg)';
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const l = lines[i];
+      const tx = l.target();
+      if (l.x === null) l.x = tx;
+      l.x += (tx - l.x) * clamp(dt * 7.5, 0, 1);
+      if (Math.abs(tx - l.x) < 0.3) l.x = tx;
+      const v = l.x.toFixed(1);
+      if (v !== l.last) {
+        l.last = v;
+        l.el.style.transform = 'translate3d(' + v + 'px,0,0)';
+      }
+    }
+
+    for (let i = 0; i < pulls.length; i++) {
+      const p = pulls[i];
+      if (Math.abs(p.v - p.target) < 0.0008 && Math.abs(p.vel) < 0.0008) continue;
+      const acc = (p.target - p.v) * 120 - p.vel * 14;
+      p.vel += acc * dt;
+      p.v += p.vel * dt;
+      if (Math.abs(p.v - p.target) < 0.004 && Math.abs(p.vel) < 0.04) {
+        p.v = p.target;
+        p.vel = 0;
+      }
+      p.apply(p.v);
+    }
+
+    for (let i = 0; i < swings.length; i++) {
+      const s = swings[i];
+      const b = s.getBase();
+      if (b !== s.b) {
+        s.b = b;
+        s.dirty = true;
+      }
+      if (Math.abs(s.a - s.b) < 0.03 && Math.abs(s.v) < 0.03) {
+        if (s.dirty) {
+          s.a = s.b;
+          s.v = 0;
+          s.el.style.transform = 'rotate(' + s.b + 'deg)';
+          s.dirty = false;
+        }
+        continue;
+      }
+      const acc = (s.b - s.a) * 130 - s.v * 7.5;
+      s.v += acc * dt;
+      s.a += s.v * dt;
+      s.el.style.transform = 'rotate(' + s.a.toFixed(2) + 'deg)';
+      s.dirty = true;
     }
 
     nf++;
@@ -216,5 +315,5 @@ export function createRoom() {
     window.removeEventListener('resize', measure);
   }
 
-  return { S, attach, setBulb, setLamp, attachFlip, start, stop };
+  return { S, attach, setBulb, setLamp, attachFlip, attachLine, attachPull, attachSwing, start, stop };
 }
