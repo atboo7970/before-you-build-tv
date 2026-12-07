@@ -5,7 +5,6 @@
   import { createStage } from '../lib/stage.js';
   import { createAudio } from '../lib/audio.js';
   import avatarUrl from '../assets/portfolio/ramzy-avatar.jpg';
-  import bannerUrl from '../assets/portfolio/ramzy-banner.jpg';
 
   const room = createRoom();
   const stage = createStage();
@@ -353,7 +352,7 @@
     if (cardEl && drawerEl) {
       drawerCtl = room.attachPull((v) => {
         cardEl.style.transform =
-          'translate3d(0,' + ((1 - v) * 58).toFixed(1) + 'px,0) rotate(' + (-1.2 + v * 1.2).toFixed(2) + 'deg)';
+          'translate3d(0,' + ((1 - v) * 50).toFixed(1) + 'px,0) rotate(' + (-1.2 + v * 1.2).toFixed(2) + 'deg)';
         cardEl.style.opacity = Math.min(1, Math.max(0, (v - 0.15) * 2.4)).toFixed(2);
         drawerEl.style.transform = 'translate3d(0,' + (v * 6).toFixed(1) + 'px,0)';
       });
@@ -417,7 +416,7 @@
 
   <div class="decor" bind:this={decorEl} aria-hidden="true">
     <div class="paint-wear"></div>
-    <div class="small-frame"><img src={bannerUrl} alt="" /></div>
+    <div class="small-frame"><img src={avatarUrl} alt="" /></div>
   </div>
   <div class="rug" aria-hidden="true"></div>
 
@@ -587,7 +586,7 @@
                       <canvas class="noise" bind:this={screenEl} width="200" height="150" aria-hidden="true"></canvas>
                       <div class="mirror" class:off={tvOn} aria-hidden="true"></div>
                       <div class="cardosd" class:hide={tuning || !osdShow || !tvOn}>
-                        <span class="ch">{#if ch === 0}الأحدث · {:else}القناة {/if}{ar(ch)}</span>
+                        <span class="ch">{#if ch === 0}الأحدث · {:else}القناة {/if}{ar(ch + 1)}</span>
                         <span class="ti">{project.t}</span>
                         <span class="tg">{project.tag} · {YEAR}</span>
                       </div>
@@ -605,10 +604,10 @@
                       role="slider"
                       tabindex="0"
                       aria-label="بكرة القنوات"
-                      aria-valuemin="0"
-                      aria-valuemax={PROJECTS.length - 1}
-                      aria-valuenow={ch}
-                      style="--rot:{ch * 34}deg"
+                      aria-valuemin="1"
+                      aria-valuemax={PROJECTS.length}
+                      aria-valuenow={ch + 1}
+                      style="--rot:{(ch - 1) * 34}deg"
                       onpointerdown={knobDown}
                       onpointermove={knobMove}
                       onclick={() => tune(Math.min(PROJECTS.length - 1, ch + 1))}
@@ -627,7 +626,7 @@
             <div class="channels" role="tablist" aria-label="الحملات">
               {#each PROJECTS as p, i}
                 <button type="button" role="tab" aria-selected={tvOn && i === ch} class:on={tvOn && i === ch} class:first={i === 0} onclick={() => openProject(i)}>
-                  <span class="n">{ar(i)}</span>
+                  <span class="n">{ar(i + 1)}</span>
                   <span class="t">{p.t}{#if i === 0}<span class="fresh">الأحدث</span>{/if}</span>
                   <span class="g">{p.tag}</span>
                 </button>
@@ -638,13 +637,13 @@
           <div class="face back">
             <div class="sheet work-detail">
               <span class="paper" use:litRef aria-hidden="true"></span>
-              <div class="dcard">
-                <div class="dtop">
-                  <span class="dch">{ar(ch)}</span>
-                  <span class="kicker">{#if ch === 0}الأحدث · {:else}القناة {/if}{ar(ch)} من {ar(PROJECTS.length - 1)}</span>
-                </div>
+              <div class="dhead">
+                <span class="dch">{ar(ch + 1)}</span>
+                <span class="kicker">{#if ch === 0}الأحدث · {/if}القناة {ar(ch + 1)} من {ar(PROJECTS.length)}</span>
+              </div>
+              <div class="dbody">
                 <h2 class="dtitle">{project.t}</h2>
-                <span class="dtag">{project.tag}{#if ch === 0} · الأحدث{/if}</span>
+                <span class="dtag">{project.tag}</span>
                 {#if project.summary}<p class="body dsum">{project.summary}</p>{/if}
                 {#if project.client || project.role || project.year}
                   <dl class="dfields">
@@ -652,8 +651,6 @@
                     {#if project.role}<div><dt>الشغل</dt><dd>{project.role}</dd></div>{/if}
                     {#if project.year}<div><dt>السنة</dt><dd>{project.year}</dd></div>{/if}
                   </dl>
-                {:else}
-                  <p class="dnote">العميل والسنة والشغل مش منشورين على موقعه لحد الآن.</p>
                 {/if}
                 {#if project.stills && project.stills.length}
                   <div class="dstills">
@@ -1069,6 +1066,8 @@
     letter-spacing: 0.08em;
     color: var(--muted);
   }
+  #contact .frame-slot { margin-bottom: 28px; }
+  #contact .sheet { padding-bottom: 12px; }
   .card-slot .cast { top: 14px; }
   .card-frame { padding: 0; background: none; box-shadow: none; }
   .card-slot .plate { margin-top: 22px; }
@@ -1429,7 +1428,7 @@
   .room.lit .cta { color: #f8f2e6; }
   .links { display: flex; gap: 12px; margin-bottom: 12px; }
   .links a { font-size: 11px; color: var(--pink); text-decoration: none; border-bottom: 1px solid var(--pline); padding-bottom: 1px; }
-  .quotes { display: grid; gap: 7px; }
+  .quotes { display: grid; gap: 6px; }
   .quotes blockquote {
     margin: 0;
     padding: 8px 10px;
@@ -1466,12 +1465,12 @@
     background: #171614; border-radius: 1px; transform: rotate(3.4deg);
     box-shadow: 0 8px 16px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.7);
   }
-  .small-frame img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(0.5) contrast(1.1); }
+  .small-frame img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; transform: scale(1.35); filter: grayscale(1) brightness(0.62) contrast(1.08); }
   .room.lit .small-frame {
     background: linear-gradient(160deg, #a5855c, #7a5c3b 60%, #5b4429);
     box-shadow: 0 8px 16px rgba(70, 50, 30, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.25);
   }
-  .room.lit .small-frame img { filter: grayscale(1) sepia(0.22) brightness(0.9) contrast(1.02); }
+  .room.lit .small-frame img { filter: grayscale(1) sepia(0.2) brightness(0.94) contrast(1.02); }
   .rug {
     position: fixed; left: -8%; right: -8%; bottom: 0; height: 122px; z-index: 0; pointer-events: none;
     border-radius: 50% 50% 0 0 / 26px 26px 0 0;
@@ -1503,7 +1502,11 @@
   .room.lit .glass-cup { background: linear-gradient(90deg, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.14) 62%, rgba(255, 255, 255, 0.4)); box-shadow: 0 4px 8px rgba(80, 58, 32, 0.3), inset 0 0 0 1px rgba(255, 255, 255, 0.7); }
 
   /* ---------- حبل الغسيل: ستيلز المشاريع ---------- */
-  .line-strip { position: relative; height: 70px; margin: 9px 0 0; overflow: hidden; }
+  .line-strip {
+    position: relative; height: 70px; margin: 9px 0 0; overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 13%, #000 87%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 13%, #000 87%, transparent 100%);
+  }
   .wire { position: absolute; left: 0; top: 0; width: 100%; height: 17px; }
   .wire path { fill: none; stroke: rgba(226, 220, 208, 0.28); stroke-width: 1; vector-effect: non-scaling-stroke; }
   .room.lit .wire path { stroke: rgba(72, 54, 34, 0.38); }
@@ -1514,7 +1517,7 @@
     align-items: center; justify-content: center; text-align: center;
     background: linear-gradient(180deg, #e8e1d1, #d8d0be); color: #241f19;
     box-shadow: 0 3px 7px rgba(0, 0, 0, 0.5);
-    transform: rotate(-1.7deg); opacity: 0.6;
+    transform-origin: 50% -6px; opacity: 0.6;
     transition: opacity 0.18s, box-shadow 0.18s;
   }
   .slip:nth-child(even) { transform: rotate(1.4deg); }
@@ -1532,20 +1535,24 @@
 
   /* ---------- شاشة تفاصيل المشروع ---------- */
   .work-flipper { height: 514px; }
-  .work-detail { display: flex; flex-direction: column; justify-content: center; padding: 15px 14px 74px; }
+  .work-detail { display: flex; flex-direction: column; padding: 22px 17px 74px; }
+  .work-detail::after {
+    content: ""; position: absolute; inset: 9px; border: 1px solid var(--pline);
+    border-radius: 2px; pointer-events: none; z-index: 0;
+  }
   .dtop { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .dnum { font-size: 32px; font-weight: 800; line-height: 0.9; opacity: 0.13; letter-spacing: -0.03em; }
-  .work-detail .dnum { color: var(--pink); }
-  .dtitle { margin: 7px 0 0; font-size: clamp(13px, 3.9vw, 16px); line-height: 1.45; }
+  .dhead {
+    position: relative; z-index: 1; display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 10px; padding-bottom: 13px; border-bottom: 1px solid var(--pline);
+  }
+  .dch { font-size: 54px; font-weight: 800; line-height: 0.82; letter-spacing: -0.04em; color: var(--pink); }
+  .dbody { position: relative; z-index: 1; margin-top: 26px; }
+  .dtitle { margin: 0; font-size: clamp(19px, 5.4vw, 23px); line-height: 1.42; font-weight: 800; }
   .dtag {
-    align-self: flex-start; margin-top: 7px; padding: 2px 7px; font-size: 9px; letter-spacing: 0.06em;
-    color: var(--pink); border: 1px solid var(--pline); border-radius: 999px; opacity: 0.82;
+    display: inline-block; margin-top: 13px; padding: 3px 9px; font-size: 9.5px; letter-spacing: 0.06em;
+    color: var(--pink); border: 1px solid var(--pline); border-radius: 999px; opacity: 0.85;
   }
   .dsum { margin-top: 9px; }
-  .dnote {
-    margin: 14px 0 0; padding: 9px 10px; font-size: 9.5px; line-height: 1.7; color: var(--pmuted);
-    border: 1px dashed var(--pline); border-radius: 2px;
-  }
   .dfields { margin: 14px 0 0; display: grid; gap: 0; }
   .dfields div { display: grid; grid-template-columns: 44px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid var(--pline); }
   .dfields dt { font-size: 9.5px; color: var(--pmuted); }
@@ -1567,9 +1574,9 @@
   }
 
   /* ---------- درج كارت التواصل ---------- */
-  .drawer-unit { position: relative; height: 80px; margin-top: 9px; overflow: hidden; }
+  .drawer-unit { position: relative; height: 68px; margin-top: 8px; overflow: hidden; }
   .drawer-card {
-    position: absolute; left: 6px; right: 6px; top: 0; height: 56px; padding: 6px 11px;
+    position: absolute; left: 6px; right: 6px; top: 0; height: 48px; padding: 5px 11px;
     display: flex; flex-direction: column; justify-content: center; gap: 2px;
     border-radius: 2px; color: #241f19; opacity: 0; will-change: transform, opacity;
     background-image: repeating-linear-gradient(180deg, transparent 0 13px, rgba(60, 46, 28, 0.055) 13px 14px),
@@ -1580,7 +1587,7 @@
   .dc-role { font-size: 9.5px; opacity: 0.74; }
   .dc-meta { font-size: 9px; opacity: 0.6; }
   .drawer {
-    position: absolute; left: 0; right: 0; bottom: 0; height: 22px;
+    position: absolute; left: 0; right: 0; bottom: 0; height: 20px;
     display: flex; align-items: center; justify-content: center; gap: 8px;
     font: inherit; font-size: 9px; letter-spacing: 0.06em; color: var(--pmuted);
     border: 0; border-radius: 2px 2px 0 0; cursor: grab; touch-action: none; will-change: transform;
@@ -1626,17 +1633,7 @@
   .slip.on { box-shadow: 0 7px 15px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.2); }
   .room.lit .slip.on { box-shadow: 0 7px 15px rgba(70, 50, 30, 0.34), 0 0 0 1px rgba(0, 0, 0, 0.16); }
 
-  /* تفاصيل المشروع: كارت قناة مطبوع في نص الشاشة */
-  .dcard {
-    position: relative; z-index: 1; width: 100%; padding: 13px 13px 12px; border-radius: 3px;
-    border: 1px solid var(--pline); background: #22201e;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
-    transform: rotate(-0.5deg);
-  }
-  .room.lit .dcard {
-    background: linear-gradient(180deg, #fdf9ef, #f6efe0); border-color: rgba(90, 68, 40, 0.3);
-    box-shadow: 0 12px 26px rgba(70, 50, 30, 0.26), 0 1px 0 #fffdf7 inset;
-  }
+  /* تفاصيل المشروع: كارت قناة مطبوع */
   .dch {
     display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px;
     font-size: 17px; font-weight: 800; color: var(--pink);

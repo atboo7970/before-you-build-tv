@@ -277,11 +277,14 @@ export function createRoom() {
         s.b = b;
         s.dirty = true;
       }
+      const active = s.b === 0;
+      const ty = active ? 0 : 3;
+      const sc = active ? 1 : 0.86;
       if (Math.abs(s.a - s.b) < 0.03 && Math.abs(s.v) < 0.03) {
         if (s.dirty) {
           s.a = s.b;
           s.v = 0;
-          s.el.style.transform = 'rotate(' + s.b + 'deg)';
+          s.el.style.transform = 'translateY(' + ty + 'px) scale(' + sc + ') rotate(' + s.b + 'deg)';
           s.dirty = false;
         }
         continue;
@@ -289,7 +292,7 @@ export function createRoom() {
       const acc = (s.b - s.a) * 130 - s.v * 7.5;
       s.v += acc * dt;
       s.a += s.v * dt;
-      s.el.style.transform = 'rotate(' + s.a.toFixed(2) + 'deg)';
+      s.el.style.transform = 'translateY(' + ty + 'px) scale(' + sc + ') rotate(' + s.a.toFixed(2) + 'deg)';
       s.dirty = true;
     }
 
