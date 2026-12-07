@@ -79,6 +79,8 @@ export function createRoom() {
     if (lampEl && ly !== wroteLampPos) { lampEl.style.transform = 'translate3d(0,' + ly + 'px,0)'; wroteLampPos = ly; }
 
     const h = window.innerHeight || 800;
+    // البراويز بتظهر مع نور اللمبة، مش قبله
+    const lit = 0.08 + 0.92 * S.glow;
     for (let i = 0; i < frames.length; i++) {
       const f = frames[i];
       const k = clamp((f.mid - S.scroll - h / 2) / h, -1.2, 1.2);
@@ -86,7 +88,7 @@ export function createRoom() {
         f.k = k;
         f.el.style.transform = 'translate3d(0,' + (k * -16).toFixed(1) + 'px,0) rotate(' + f.tilt + 'deg)';
       }
-      const op = 1 - Math.min(0.55, Math.abs(k) * 0.8);
+      const op = (1 - Math.min(0.55, Math.abs(k) * 0.8)) * lit;
       if (Math.abs(op - f.op) > 0.01) {
         f.op = op;
         f.el.style.opacity = op.toFixed(2);
