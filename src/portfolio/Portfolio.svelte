@@ -583,12 +583,12 @@
     z-index: 2;
     width: calc(100% + 28px);
     margin: 0 -14px;
-    height: 26px;
+    height: 20px;
     background-image:
-      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 1px, transparent 1px 7px, rgba(0, 0, 0, 0.16) 7px 11px),
-      repeating-linear-gradient(88deg, rgba(255, 255, 255, 0.03) 0 3px, transparent 3px 26px),
-      linear-gradient(180deg, #4b4843, #302e2b 58%, #1c1b19);
-    box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.1) inset, 0 -12px 26px rgba(0, 0, 0, 0.55);
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.17) 0 1px, transparent 1px 10px),
+      repeating-linear-gradient(89deg, rgba(255, 255, 255, 0.025) 0 4px, transparent 4px 34px),
+      linear-gradient(180deg, #3b3935, #262523 62%, #151413);
+    box-shadow: 0 -1px 0 rgba(255, 255, 255, 0.09) inset, 0 -12px 26px rgba(0, 0, 0, 0.55);
   }
 
   .frame {
@@ -776,20 +776,20 @@
   .svc h3 { margin: 2px 0 3px; font-size: clamp(11px, 3.1vw, 13px); font-weight: 800; line-height: 1.35; }
   .svc p { margin: 0; font-size: clamp(9.5px, 2.65vw, 11px); line-height: 1.6; color: #3d3d3d; }
 
-  .stage-tv { position: relative; padding-bottom: 12px; margin: 12px 0 6px; }
-  .work .tv { position: relative; z-index: 2; margin: 0 auto; width: min(74%, 260px); }
+  .stage-tv { position: relative; padding-bottom: 9px; margin: 12px 0 6px; }
+  .work .tv { position: relative; z-index: 2; margin: 0 auto -5px; width: min(74%, 260px); }
   .tabletop {
     position: absolute;
-    left: -6px;
-    right: -6px;
+    left: 7%;
+    right: 7%;
     bottom: 0;
-    height: 17px;
+    height: 13px;
     z-index: 1;
     border-radius: 1px;
     background-image:
-      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.3) 0 1px, transparent 1px 7px, rgba(0, 0, 0, 0.14) 7px 11px),
-      linear-gradient(180deg, #59564f, #35332f 62%, #201f1d);
-    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4), 0 1px 0 rgba(255, 255, 255, 0.14) inset;
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 8px),
+      linear-gradient(180deg, #4b4841, #2b2926 66%, #1a1917);
+    box-shadow: 0 5px 11px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.12) inset;
   }
   .cabinet {
     display: flex;
