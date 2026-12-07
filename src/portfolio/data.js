@@ -1,6 +1,5 @@
 // كل البيانات دي من موقعه الحالي ramzy.rumuze.com — مفيش حاجة مخترعة
 export const NAME = 'رمزي';
-export const YEAR = '٢٠٢٥';
 export const ROLE = 'موديل تصوير إعلانات وشخصية جذّابة';
 export const TAGLINE = 'وجه إعلاني يجمع بين الجاذبية والمصداقية';
 

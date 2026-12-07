@@ -7,7 +7,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PROJECTS, YEAR } from '../src/portfolio/data.js';
+import { PROJECTS } from '../src/portfolio/data.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, '..', 'src', 'assets', 'stills');
@@ -50,7 +50,7 @@ function still(project, i) {
   const seed = 17 + i * 7;
   const num = ar(i + 1);
   const title = wrap(project.t, 40, 430, 2);
-  const meta = [project.tag, project.year || YEAR].filter(Boolean).join(' · ');
+  const meta = [project.tag, project.year].filter(Boolean).join(' · ');
   const client = project.client ? 'العميل: ' + project.client : '';
 
   const titleY = title.length > 1 ? 296 : 318;

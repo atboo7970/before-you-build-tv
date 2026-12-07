@@ -1,6 +1,6 @@
 <script>
   import { onMount } from 'svelte';
-  import { NAME, YEAR, ROLE, TAGLINE, ABOUT, BULLETS, SERVICES, PROJECTS, QUOTES, CONTACT } from './data.js';
+  import { NAME, ROLE, TAGLINE, ABOUT, BULLETS, SERVICES, PROJECTS, QUOTES, CONTACT } from './data.js';
   import { stillFor } from './stills.js';
   import { createRoom } from './engine.js';
   import { createStage } from '../lib/stage.js';
@@ -600,7 +600,6 @@
             <div class="printed">
               <div class="p-name">{NAME}</div>
               <div class="p-role">{ROLE}</div>
-              <div class="p-meta"><span>{YEAR}</span><span>تصوير إعلانات</span><span>القاهرة</span></div>
             </div>
           </div>
         </div>
@@ -739,7 +738,7 @@
                       <div class="cardosd" class:hide={tuning || !osdShow || !tvOn}>
                         <span class="ch">{#if ch === 0}الأحدث · {:else}القناة {/if}{ar(ch + 1)}</span>
                         <span class="ti">{project.t}</span>
-                        <span class="tg">{project.tag} · {YEAR}</span>
+                        <span class="tg">{project.tag}</span>
                       </div>
                       <div class="standby" class:hide={tvOn}>
                         <span>التليفزيون مقفول</span>
@@ -812,7 +811,6 @@
               </div>
               <div class="dfoot">
                 <span>{NAME}</span>
-                <span>{YEAR}</span>
               </div>
               <div class="dnav">
                 <button type="button" onclick={() => stepProject(-1)} disabled={ch === 0}>السابق</button>
@@ -856,7 +854,7 @@
               <div class="drawer-card" bind:this={cardEl} aria-hidden={!drawerOpen}>
                 <span class="dc-name">{NAME}</span>
                 <span class="dc-role">{ROLE}</span>
-                <span class="dc-meta">القاهرة · {CONTACT.email}</span>
+                <span class="dc-meta">{CONTACT.email}</span>
               </div>
               <button
                 class="drawer"
