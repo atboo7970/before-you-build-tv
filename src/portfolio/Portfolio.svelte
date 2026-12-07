@@ -175,6 +175,18 @@
     railW = railEl.scrollWidth;
   }
 
+  function slipState(k) {
+    const x = lineCtl && lineCtl.x ? lineCtl.x : 0;
+    const c = lineOff[k] === undefined ? 0 : lineOff[k] + x - lineW / 2;
+    const t = Math.min(1.25, Math.abs(c) / (lineW * 0.6));
+    const card = lineCards[k];
+    return {
+      r: card && card.i === ch ? 0 : k % 2 ? 1.4 : -1.7,
+      s: 1 - 0.34 * t * t,
+      o: Math.max(0, 1 - 1.3 * t)
+    };
+  }
+
   function lineTarget() {
     if (!lineOff.length) return 0;
     const i = Math.min(ch, lineOff.length - 1);
@@ -341,13 +353,7 @@
     if (railEl) {
       measureLine();
       lineCtl = room.attachLine(railEl, lineTarget);
-      swings = Array.prototype.slice.call(railEl.children).map((el, k) =>
-        room.attachSwing(el, () => {
-          const card = lineCards[k];
-          if (card && card.i === ch) return 0;
-          return k % 2 ? 1.4 : -1.7;
-        })
-      );
+      swings = Array.prototype.slice.call(railEl.children).map((el, k) => room.attachSwing(el, () => slipState(k)));
     }
     if (cardEl && drawerEl) {
       drawerCtl = room.attachPull((v) => {
@@ -641,6 +647,7 @@
                 <span class="dch">{ar(ch + 1)}</span>
                 <span class="kicker">{#if ch === 0}الأحدث · {/if}القناة {ar(ch + 1)} من {ar(PROJECTS.length)}</span>
               </div>
+              <span class="dwm" aria-hidden="true">{ar(ch + 1)}</span>
               <div class="dbody">
                 <h2 class="dtitle">{project.t}</h2>
                 <span class="dtag">{project.tag}</span>
@@ -1071,7 +1078,7 @@
     color: var(--muted);
   }
   #contact .frame-slot { margin-bottom: 28px; }
-  #contact .sheet { padding-bottom: 12px; }
+  #contact .sheet { padding-bottom: 8px; }
   .card-slot .cast { top: 14px; }
   .card-frame { padding: 0; background: none; box-shadow: none; }
   .card-slot .plate { margin-top: 22px; }
@@ -1551,6 +1558,13 @@
   }
   .dch { font-size: 54px; font-weight: 800; line-height: 0.82; letter-spacing: -0.04em; color: var(--pink); }
   .dbody { position: relative; z-index: 1; margin-top: 26px; }
+  .dwm {
+    position: absolute; left: 0; right: 0; top: 96px; bottom: 74px; z-index: 0;
+    display: grid; place-items: center; pointer-events: none;
+    font-size: clamp(150px, 46vw, 196px); font-weight: 800; line-height: 1;
+    letter-spacing: -0.05em; color: var(--pink); opacity: 0.075;
+  }
+  .room.lit .dwm { opacity: 0.1; }
   .dtitle { margin: 0; font-size: clamp(19px, 5.4vw, 23px); line-height: 1.42; font-weight: 800; }
   .dtag {
     display: inline-block; margin-top: 13px; padding: 3px 9px; font-size: 9.5px; letter-spacing: 0.06em;
@@ -1583,7 +1597,7 @@
   }
 
   /* ---------- درج كارت التواصل ---------- */
-  .drawer-unit { position: relative; height: 74px; margin-top: 8px; overflow: hidden; }
+  .drawer-unit { position: relative; height: 78px; margin-top: 8px; overflow: hidden; }
   .drawer-card {
     position: absolute; left: 6px; right: 6px; top: 0; height: 54px; padding: 5px 11px;
     display: flex; flex-direction: column; justify-content: center; gap: 2px;
@@ -1596,9 +1610,9 @@
   .dc-role { font-size: 9.5px; opacity: 0.74; }
   .dc-meta { font-size: 9px; opacity: 0.6; }
   .drawer {
-    position: absolute; left: 0; right: 0; bottom: 0; height: 20px;
+    position: absolute; left: 0; right: 0; bottom: 0; height: 24px;
     display: flex; align-items: center; justify-content: center; gap: 8px;
-    font: inherit; font-size: 9px; letter-spacing: 0.06em; color: var(--pmuted);
+    font: inherit; font-size: 9.5px; letter-spacing: 0.08em; color: rgba(242, 237, 227, 0.66);
     border: 0; border-radius: 2px 2px 0 0; cursor: grab; touch-action: none; will-change: transform;
     background-image:
       repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 9px),
@@ -1607,7 +1621,7 @@
   }
   .drawer .handle { width: 26px; height: 4px; border-radius: 2px; background: linear-gradient(180deg, #cba96a, #8a6f3c); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); }
   .room.lit .drawer {
-    color: rgba(40, 30, 18, 0.72);
+    color: rgba(38, 28, 16, 0.78);
     background-image:
       repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 9px),
       linear-gradient(180deg, #a9885e, #806444 70%, #5d4629);

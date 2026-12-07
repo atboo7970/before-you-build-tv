@@ -145,8 +145,8 @@ export function createRoom() {
   }
 
   /* الستيلز المعلقة على الحبل: بندول حوالين المشبك */
-  function attachSwing(el, getBase) {
-    const s = { el, getBase, a: 0, v: 0, b: null, dirty: true };
+  function attachSwing(el, getState) {
+    const s = { el, getState, a: 0, v: 0, b: null, sc: -1, op: -1, dirty: true };
     swings.push(s);
     return {
       kick(d) {
@@ -244,6 +244,7 @@ export function createRoom() {
       f.el.style.transform = 'rotateY(' + (f.v * 180).toFixed(2) + 'deg)';
     }
 
+    let moved = false;
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i];
       const tx = l.target();
@@ -253,6 +254,7 @@ export function createRoom() {
       const v = l.x.toFixed(1);
       if (v !== l.last) {
         l.last = v;
+        moved = true;
         l.el.style.transform = 'translate3d(' + v + 'px,0,0)';
       }
     }
@@ -272,19 +274,23 @@ export function createRoom() {
 
     for (let i = 0; i < swings.length; i++) {
       const s = swings[i];
-      const b = s.getBase();
-      if (b !== s.b) {
-        s.b = b;
+      const st = s.getState();
+      if (st.r !== s.b) {
+        s.b = st.r;
         s.dirty = true;
       }
-      const active = s.b === 0;
-      const ty = active ? 0 : 3;
-      const sc = active ? 1 : 0.86;
+      if (moved || Math.abs(st.s - s.sc) > 0.002 || Math.abs(st.o - s.op) > 0.004) {
+        s.sc = st.s;
+        s.op = st.o;
+        s.dirty = true;
+      }
+      const ty = st.s < 0.995 ? 3 : 0;
       if (Math.abs(s.a - s.b) < 0.03 && Math.abs(s.v) < 0.03) {
         if (s.dirty) {
           s.a = s.b;
           s.v = 0;
-          s.el.style.transform = 'translateY(' + ty + 'px) scale(' + sc + ') rotate(' + s.b + 'deg)';
+          s.el.style.transform = 'translateY(' + ty + 'px) scale(' + st.s.toFixed(3) + ') rotate(' + s.b + 'deg)';
+          s.el.style.opacity = st.o.toFixed(3);
           s.dirty = false;
         }
         continue;
@@ -292,7 +298,8 @@ export function createRoom() {
       const acc = (s.b - s.a) * 130 - s.v * 7.5;
       s.v += acc * dt;
       s.a += s.v * dt;
-      s.el.style.transform = 'translateY(' + ty + 'px) scale(' + sc + ') rotate(' + s.a.toFixed(2) + 'deg)';
+      s.el.style.transform = 'translateY(' + ty + 'px) scale(' + st.s.toFixed(3) + ') rotate(' + s.a.toFixed(2) + 'deg)';
+      s.el.style.opacity = st.o.toFixed(3);
       s.dirty = true;
     }
 
