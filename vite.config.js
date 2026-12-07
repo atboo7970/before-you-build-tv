@@ -5,5 +5,16 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 export default defineConfig({
   base: './',
   plugins: [svelte()],
-  build: { target: 'es2020', assetsInlineLimit: 0, outDir: 'docs', emptyOutDir: true }
+  build: {
+    target: 'es2020',
+    assetsInlineLimit: 0,
+    outDir: 'docs',
+    emptyOutDir: true,
+    rollupOptions: {
+      input: {
+        main: 'index.html',
+        portfolio: 'portfolio/index.html'
+      }
+    }
+  }
 });
