@@ -106,14 +106,17 @@
     pointer-events: none;
     opacity: 1;
     transition: opacity 0.5s ease;
-    color: #f4f4f4;
-    text-shadow: 0 0 1px #000, 1px 1px 0 #000, -1px -1px 0 #000, 0 0 12px rgba(255, 255, 255, 0.55);
-    font-weight: 800;
-    line-height: 1.25;
+    color: #f6f6f6;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+    font-weight: 700;
+    line-height: 1.5;
+    padding: 5px 8px;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.45);
   }
   .osd.hide { opacity: 0; }
-  .osd-ch { font-size: clamp(12px, 4.2vw, 20px); letter-spacing: 0.04em; }
-  .osd-title { font-size: clamp(8px, 2.8vw, 13px); font-weight: 600; opacity: 0.92; margin-top: 0.25em; }
+  .osd-ch { font-size: clamp(10px, 3.4vw, 16px); letter-spacing: 0.02em; }
+  .osd-title { font-size: clamp(8px, 2.5vw, 12px); font-weight: 600; opacity: 0.85; margin-top: 0.15em; }
   .osd-vol {
     display: flex;
     align-items: center;
