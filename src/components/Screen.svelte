@@ -110,13 +110,14 @@
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
     font-weight: 700;
     line-height: 1.5;
-    padding: 5px 8px;
+    padding: 6px 9px;
     border-radius: 3px;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(4, 4, 4, 0.86);
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
   }
   .osd.hide { opacity: 0; }
   .osd-ch { font-size: clamp(10px, 3.4vw, 16px); letter-spacing: 0.02em; }
-  .osd-title { font-size: clamp(8px, 2.5vw, 12px); font-weight: 600; opacity: 0.85; margin-top: 0.15em; }
+  .osd-title { font-size: clamp(8px, 2.5vw, 12px); font-weight: 600; opacity: 0.85; margin-top: 0.35em; }
   .osd-vol {
     display: flex;
     align-items: center;
