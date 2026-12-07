@@ -1270,7 +1270,7 @@
     padding-bottom: 3px;
   }
   .sheet h2 {
-    margin: 9px 0 8px;
+    margin: 8px 0 4px;
     font-size: clamp(15px, 4.4vw, 19px);
     line-height: 1.35;
     font-weight: 800;
@@ -1448,7 +1448,7 @@
   }
 
   /* التليفزيون */
-  .stage-tv { position: relative; padding-bottom: 7px; margin: 7px 0 3px; }
+  .stage-tv { position: relative; padding-bottom: 7px; margin: 18px 0 3px; }
   .tv { position: relative; z-index: 2; margin: 0 auto -5px; width: min(86%, 288px); }
   .tabletop {
     position: absolute;
@@ -1647,7 +1647,7 @@
     font: inherit;
     font-size: clamp(9.5px, 2.8vw, 11px);
     text-align: right;
-    padding: 6px 7px;
+    padding: 5px 7px;
     border: 1px solid var(--pline);
     border-radius: 2px;
     background: none;
@@ -1757,7 +1757,7 @@
 
   /* ---------- حبل الغسيل: ستيلز المشاريع ---------- */
   .line-strip {
-    position: relative; height: 64px; margin: 6px 0 0; overflow: hidden;
+    position: relative; height: 58px; margin: 6px 0 0; overflow: hidden;
     -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 13%, #000 87%, transparent 100%);
     mask-image: linear-gradient(90deg, transparent 0, #000 13%, #000 87%, transparent 100%);
   }
@@ -1766,7 +1766,7 @@
   .room.lit .wire path { stroke: rgba(72, 54, 34, 0.38); }
   .line-rail { position: absolute; top: 11px; right: 0; display: flex; gap: 6px; padding: 0 92px; will-change: transform; }
   .slip {
-    position: relative; flex: 0 0 60px; width: 60px; height: 50px; padding: 5px 4px 4px;
+    position: relative; flex: 0 0 60px; width: 60px; height: 46px; padding: 4px 4px 3px;
     border-radius: 1px; direction: rtl; display: flex; flex-direction: column; gap: 2px;
     align-items: center; justify-content: center; text-align: center;
     background: linear-gradient(180deg, #e8e1d1, #d8d0be); color: #241f19;
@@ -1782,8 +1782,8 @@
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
   }
   .slip img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 1px; }
-  .slip-t { font-size: 7.6px; line-height: 1.35; font-weight: 700; }
-  .slip-g { font-size: 6.8px; opacity: 0.62; }
+  .slip-t { font-size: 7.3px; line-height: 1.32; font-weight: 700; }
+  .slip-g { font-size: 6.4px; opacity: 0.62; }
   .room.lit .slip { background: linear-gradient(180deg, #fffdf6, #f2ebd9); box-shadow: 0 3px 7px rgba(70, 50, 30, 0.26), 0 0 0 1px rgba(70, 50, 30, 0.14); }
   .room.lit .slip.on { box-shadow: 0 6px 13px rgba(70, 50, 30, 0.3), 0 0 0 1px rgba(0, 0, 0, 0.14); }
 
