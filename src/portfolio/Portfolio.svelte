@@ -1,10 +1,14 @@
 <script>
   import { onMount } from 'svelte';
   import { NAME, YEAR, ROLE, TAGLINE, ABOUT, BULLETS, SERVICES, PROJECTS, QUOTES, CONTACT } from './data.js';
+  import { stillFor } from './stills.js';
   import { createRoom } from './engine.js';
   import { createStage } from '../lib/stage.js';
   import { createAudio } from '../lib/audio.js';
   import avatarUrl from '../assets/portfolio/ramzy-avatar.jpg';
+
+  /* كل قناة معاها صورة حلقتها المولّدة (scripts/gen-stills.mjs) */
+  const CH = PROJECTS.map((p, i) => ({ ...p, stills: [stillFor(i)].filter(Boolean) }));
 
   const room = createRoom();
   const stage = createStage();
@@ -77,7 +81,7 @@
   let washFlip = false;
   let tvLive = $state(false);
 
-  const project = $derived(PROJECTS[ch]);
+  const project = $derived(CH[ch]);
 
   let litLayers = [];
   let casts = [];
@@ -157,7 +161,7 @@
   }
 
   function paintPalette(instant) {
-    const p = PROJECTS[ch] || PROJECTS[0];
+    const p = CH[ch] || CH[0];
     const lit = lampOn;
     const next = washFlip ? washA : washB;
     const prev = washFlip ? washB : washA;
@@ -253,7 +257,7 @@
   }
 
   function tune(i) {
-    const next = Math.max(0, Math.min(PROJECTS.length - 1, i));
+    const next = Math.max(0, Math.min(CH.length - 1, i));
     gesture();
     switchChannel(next);
   }
@@ -289,7 +293,7 @@
 
   const lineCards = $derived.by(() => {
     const out = [];
-    PROJECTS.forEach((pr, i) => {
+    CH.forEach((pr, i) => {
       if (pr.stills && pr.stills.length) pr.stills.forEach((src) => out.push({ i, src, t: pr.t }));
       else out.push({ i, src: null, t: pr.t });
     });
@@ -330,7 +334,7 @@
   }
 
   function openProject(i) {
-    const next = Math.max(0, Math.min(PROJECTS.length - 1, i));
+    const next = Math.max(0, Math.min(CH.length - 1, i));
     gesture();
     switchChannel(next);
     if (!projectOpen) {
@@ -348,7 +352,7 @@
 
   function stepProject(d) {
     const next = ch + d;
-    if (next < 0 || next >= PROJECTS.length) return;
+    if (next < 0 || next >= CH.length) return;
     gesture();
     switchChannel(next);
   }
@@ -703,7 +707,7 @@
                       <img src={c.src} alt={c.t} />
                     {:else}
                       <span class="slip-t" dir="rtl">{c.t}</span>
-                      <span class="slip-g" dir="rtl">{PROJECTS[c.i].tag}</span>
+                      <span class="slip-g" dir="rtl">{CH[c.i].tag}</span>
                     {/if}
                   </div>
                 {/each}
@@ -751,13 +755,13 @@
                       tabindex="0"
                       aria-label="بكرة القنوات"
                       aria-valuemin="1"
-                      aria-valuemax={PROJECTS.length}
+                      aria-valuemax={CH.length}
                       aria-valuenow={ch + 1}
                       style="--rot:{(ch - 1) * 34}deg"
                       onpointerdown={knobDown}
                       onpointermove={knobMove}
-                      onclick={() => tune(Math.min(PROJECTS.length - 1, ch + 1))}
-                      onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tune(Math.min(PROJECTS.length - 1, ch + 1)); } }}>
+                      onclick={() => tune(Math.min(CH.length - 1, ch + 1))}
+                      onkeydown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tune(Math.min(CH.length - 1, ch + 1)); } }}>
                       <span class="knob-mark"></span>
                     </div>
                     <div class="knobcap">CH</div>
@@ -770,7 +774,7 @@
             </div>
 
             <div class="channels" role="tablist" aria-label="الحملات">
-              {#each PROJECTS as p, i}
+              {#each CH as p, i}
                 <button type="button" role="tab" aria-selected={tvOn && i === ch} class:on={tvOn && i === ch} class:first={i === 0} onclick={() => openProject(i)}>
                   <span class="n">{ar(i + 1)}</span>
                   <span class="t">{p.t}{#if i === 0}<span class="fresh">الأحدث</span>{/if}</span>
@@ -785,7 +789,7 @@
               <span class="paper" use:litRef aria-hidden="true"></span>
               <div class="dhead">
                 <span class="dch">{ar(ch + 1)}</span>
-                <span class="kicker">{#if ch === 0}الأحدث · {/if}القناة {ar(ch + 1)} من {ar(PROJECTS.length)}</span>
+                <span class="kicker">{#if ch === 0}الأحدث · {/if}القناة {ar(ch + 1)} من {ar(CH.length)}</span>
               </div>
               <span class="dwm" aria-hidden="true">{ar(ch + 1)}</span>
               <div class="dbody">
@@ -812,7 +816,7 @@
               <div class="dnav">
                 <button type="button" onclick={() => stepProject(-1)} disabled={ch === 0}>السابق</button>
                 <button type="button" class="dback" onclick={closeProject}>الفهرس</button>
-                <button type="button" onclick={() => stepProject(1)} disabled={ch === PROJECTS.length - 1}>التالي</button>
+                <button type="button" onclick={() => stepProject(1)} disabled={ch === CH.length - 1}>التالي</button>
               </div>
             </div>
           </div>
@@ -1449,7 +1453,7 @@
 
   /* التليفزيون */
   .stage-tv { position: relative; padding-bottom: 7px; margin: 18px 0 3px; }
-  .tv { position: relative; z-index: 2; margin: 0 auto -5px; width: min(86%, 288px); }
+  .tv { position: relative; z-index: 2; margin: 0 auto -5px; width: min(86%, 236px); }
   .tabletop {
     position: absolute;
     left: 7%;
@@ -1580,31 +1584,21 @@
   .standby .small { font-size: clamp(8px, 2.3vw, 9.5px); opacity: 0.7; }
   .cardosd {
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    top: 5px;
+    right: 5px;
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-    padding: 11px 6px 4px;
+    align-items: center;
+    padding: 2px 6px;
+    border-radius: 2px;
     text-align: right;
-    color: #f4f4f4;
-    text-shadow: 0 1px 3px #000;
+    color: #f2f0ea;
+    text-shadow: 0 1px 2px #000;
     transition: opacity 0.4s ease;
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.6) 48%, rgba(0, 0, 0, 0.86) 100%);
+    background: rgba(0, 0, 0, 0.5);
   }
   .cardosd.hide { opacity: 0; }
-  .cardosd .ch { display: none; }
-  .cardosd .ti {
-    font-size: 9px;
-    font-weight: 800;
-    line-height: 1.3;
-    max-width: 100%;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  .cardosd .ch { font-size: 7px; letter-spacing: 0.1em; line-height: 1.4; opacity: 0.9; }
+  .cardosd .ti,
   .cardosd .tg { display: none; }
   .scanlines {
     position: absolute;
@@ -1789,6 +1783,9 @@
 
   /* ---------- شاشة تفاصيل المشروع ---------- */
   .work-flipper { height: 514px; }
+  /* الكارت مقاسه ثابت، فالعناوين بتتقفل على مقاس الموبايل عشان مايفضلش سكرول على الشاشات الكبيرة */
+  .work h2 { font-size: clamp(15px, 4.4vw, 16px); }
+  .work .channels button { font-size: 10px; }
   .work-detail { display: flex; flex-direction: column; padding: 22px 17px 74px; }
   .work-detail::after {
     content: ""; position: absolute; inset: 9px; border: 1px solid var(--pline);

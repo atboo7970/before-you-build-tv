@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480" role="img" aria-label="حملة لافتات شركة عقارية">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#191813"/>
+      <stop offset="0.55" stop-color="#100f0c"/>
+      <stop offset="1" stop-color="#070706"/>
+    </linearGradient>
+    <radialGradient id="pool" cx="0.16" cy="0.02" r="0.85">
+      <stop offset="0" stop-color="#fff6e2" stop-opacity="0.16"/>
+      <stop offset="0.45" stop-color="#ffefd2" stop-opacity="0.05"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vig" cx="0.5" cy="0.46" r="0.78">
+      <stop offset="0.45" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.72"/>
+    </radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0.5" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#000000" stop-opacity="0.55"/>
+    </linearGradient>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.86" numOctaves="3" seed="38" result="n"/>
+      <feColorMatrix type="saturate" values="0" in="n"/>
+    </filter>
+    <pattern id="scan" width="4" height="3" patternUnits="userSpaceOnUse">
+      <rect width="4" height="1" fill="#000000" opacity="0.55"/>
+    </pattern>
+  </defs>
+
+  <rect width="640" height="480" fill="url(#bg)"/>
+  <rect width="640" height="480" fill="url(#pool)"/>
+
+  <text x="320" y="300" text-anchor="middle" font-family="Noto Kufi Arabic, Noto Sans Arabic, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" font-size="300" font-weight="800"
+        fill="#f4efe4" opacity="0.062">٤</text>
+
+  <g font-family="Noto Kufi Arabic, Noto Sans Arabic, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" fill="#f1ece0" text-anchor="end">
+    <text x="596" y="86" font-size="17" opacity="0.5" letter-spacing="3">قناة ٤</text>
+    <rect x="596" y="100" width="46" height="2" fill="#f1ece0" opacity="0.32"/>
+    <text x="596" y="296" font-size="40" font-weight="800">حملة لافتات شركة</text>
+    <text x="596" y="346" font-size="40" font-weight="800">عقارية</text>
+    <rect x="200" y="346" width="396" height="1" fill="#f1ece0" opacity="0.18"/>
+    <text x="596" y="378" font-size="18" opacity="0.72">مطبوعات · ٢٠٢٥</text>
+    
+  </g>
+
+  <rect width="640" height="480" fill="url(#scan)" opacity="0.22"/>
+  <rect width="640" height="480" filter="url(#grain)" opacity="0.2" style="mix-blend-mode:screen"/>
+  <rect y="240" width="640" height="240" fill="url(#fade)"/>
+  <rect width="640" height="480" fill="url(#vig)"/>
+
+  <g stroke="#f1ece0" stroke-opacity="0.2" fill="none">
+    <rect x="18.5" y="18.5" width="603" height="443"/>
+    <path d="M18.5 44.5 V18.5 H44.5 M595.5 18.5 H621.5 V44.5
+             M621.5 435.5 V461.5 H595.5
+             M44.5 461.5 H18.5 V435.5"/>
+  </g>
+  <circle cx="44" cy="44" r="3.2" fill="#e9e2d2" opacity="0.45"/>
+</svg>
