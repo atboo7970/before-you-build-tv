@@ -352,7 +352,7 @@
     if (cardEl && drawerEl) {
       drawerCtl = room.attachPull((v) => {
         cardEl.style.transform =
-          'translate3d(0,' + ((1 - v) * 50).toFixed(1) + 'px,0) rotate(' + (-1.2 + v * 1.2).toFixed(2) + 'deg)';
+          'translate3d(0,' + ((1 - v) * 56).toFixed(1) + 'px,0) rotate(' + (-1.2 + v * 1.2).toFixed(2) + 'deg)';
         cardEl.style.opacity = Math.min(1, Math.max(0, (v - 0.15) * 2.4)).toFixed(2);
         drawerEl.style.transform = 'translate3d(0,' + (v * 6).toFixed(1) + 'px,0)';
       });
@@ -657,6 +657,10 @@
                     {#each project.stills as st}<img src={st} alt={project.t} />{/each}
                   </div>
                 {/if}
+              </div>
+              <div class="dfoot">
+                <span>{NAME}</span>
+                <span>{YEAR}</span>
               </div>
               <div class="dnav">
                 <button type="button" onclick={() => stepProject(-1)} disabled={ch === 0}>السابق</button>
@@ -1553,6 +1557,11 @@
     color: var(--pink); border: 1px solid var(--pline); border-radius: 999px; opacity: 0.85;
   }
   .dsum { margin-top: 9px; }
+  .dfoot {
+    position: relative; z-index: 1; margin-top: auto; display: flex; justify-content: space-between;
+    padding-top: 10px; border-top: 1px solid var(--pline);
+    font-size: 9px; letter-spacing: 0.08em; color: var(--pmuted);
+  }
   .dfields { margin: 14px 0 0; display: grid; gap: 0; }
   .dfields div { display: grid; grid-template-columns: 44px 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid var(--pline); }
   .dfields dt { font-size: 9.5px; color: var(--pmuted); }
@@ -1574,9 +1583,9 @@
   }
 
   /* ---------- درج كارت التواصل ---------- */
-  .drawer-unit { position: relative; height: 68px; margin-top: 8px; overflow: hidden; }
+  .drawer-unit { position: relative; height: 74px; margin-top: 8px; overflow: hidden; }
   .drawer-card {
-    position: absolute; left: 6px; right: 6px; top: 0; height: 48px; padding: 5px 11px;
+    position: absolute; left: 6px; right: 6px; top: 0; height: 54px; padding: 5px 11px;
     display: flex; flex-direction: column; justify-content: center; gap: 2px;
     border-radius: 2px; color: #241f19; opacity: 0; will-change: transform, opacity;
     background-image: repeating-linear-gradient(180deg, transparent 0 13px, rgba(60, 46, 28, 0.055) 13px 14px),
