@@ -99,6 +99,16 @@
     .tv { width: min(58vw, 420px); }
   }
 
+  /* on a wide screen the set scales with the table it stands on */
+  @media (min-width: 900px) {
+    .tv { width: calc(var(--set, 900px) * 0.66); }
+    .brand { font-size: 12px; }
+    .knob { width: 54px; height: 54px; }
+    .knobcap { font-size: 9px; }
+    .grille { height: 18px; }
+    .led { width: 6px; height: 6px; }
+  }
+
   .cabinet {
     position: relative;
     display: flex;

@@ -86,6 +86,11 @@
   }
   .remote.dragging { cursor: grabbing; }
 
+  @media (min-width: 900px) {
+    .remote { width: clamp(34px, 2.7vw, 58px); right: 3.2%; bottom: -9%; }
+    .rbtn { font-size: 8px; }
+  }
+
   .rcase {
     position: relative;
     border-radius: 9px / 7px;

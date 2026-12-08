@@ -243,6 +243,19 @@
     opacity: calc(0.15 + var(--tube) * 0.85);
   }
 
+  /* the set is much bigger on a wide screen: keep the on-screen type in proportion */
+  @media (min-width: 900px) {
+    .osd-ch { font-size: 20px; }
+    .osd-title { font-size: 15px; }
+    .osd-vol { font-size: 15px; }
+    .osd-vol span { font-size: 16px; }
+    .nosignal { font-size: 32px; }
+    .countnote { font-size: 12px; }
+    .buffering { font-size: 13px; }
+    .errorbox { font-size: 15px; }
+    .errorbox button { font-size: 14px; }
+  }
+
   .glass {
     position: absolute;
     inset: 0;
