@@ -75,10 +75,10 @@
 <style>
   .remote {
     position: absolute;
-    right: 4%;
+    right: 2.5%;
     bottom: 1%;
     z-index: 5;
-    width: clamp(42px, 11vw, 60px);
+    width: clamp(30px, 8.2vw, 46px);
     transform: translate3d(var(--dx, 0px), calc(var(--dy, 0px) - var(--press) * 1.5px), 0)
       rotate(calc(-9deg + var(--press) * 1.4deg));
     touch-action: none;
