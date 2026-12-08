@@ -278,7 +278,7 @@
     </div>
   </div>
 
-  <p class="hint" class:gone={hinted}>لف البكرة، أو اسحب على الشاشة، أو دوس على الريموت</p>
+  <p class="hint" class:gone={hinted}>لف البكرة، أو اسحب على الشاشة</p>
   <footer class="foot">
     <span>قناة {ar(idx + 1)} من {ar(CHANNELS.length)}</span>
     <span class="sep" aria-hidden="true">·</span>
