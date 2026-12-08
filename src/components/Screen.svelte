@@ -20,6 +20,13 @@
   });
 
   const showNoise = $derived(mode === 'static' || mode === 'tuning' || mode === 'nosignal');
+
+  // عدّاد الفيلم في أول الشريط: بنكتبه على الشاشة عشان الرقم الكبير ميتقريش كرقم قناة
+  let counting = $state(false);
+  function onTime(e) {
+    const t = e.currentTarget.currentTime;
+    counting = t > 0.2 && t < 5.4;
+  }
 </script>
 
 <div class="screen" data-mode={mode}>
@@ -33,7 +40,12 @@
     loop
     preload="none"
     poster="assets/poster.jpg"
+    ontimeupdate={onTime}
     aria-label="الحلقة الأولى"></video>
+
+  {#if counting && mode === 'playing'}
+    <div class="countnote" aria-hidden="true">عدّاد الفيلم</div>
+  {/if}
 
   <div class="osd" class:hide={!osdShow}>
     <div class="osd-ch">{osdCh}</div>
@@ -97,6 +109,21 @@
     transform: scale(1.012);
   }
   .video.on { opacity: 1; }
+
+  .countnote {
+    position: absolute;
+    right: 5%;
+    bottom: 5%;
+    z-index: 3;
+    font-size: clamp(7px, 2.2vw, 10px);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.78);
+    background: rgba(0, 0, 0, 0.6);
+    padding: 2px 7px;
+    border-radius: 2px;
+    pointer-events: none;
+  }
 
   .osd {
     position: absolute;

@@ -264,16 +264,16 @@
           onstep={step}
           onretry={retry}
           ontouch={gesture} />
-
-        <Remote
-          onpower={togglePower}
-          onchup={() => step(1)}
-          onchdn={() => step(-1)}
-          onvolup={() => changeVol(10)}
-          onvoldn={() => changeVol(-10)}
-          ontouch={gesture} />
       </div>
       <div class="apron" aria-hidden="true"></div>
+
+      <Remote
+        onpower={togglePower}
+        onchup={() => step(1)}
+        onchdn={() => step(-1)}
+        onvolup={() => changeVol(10)}
+        onvoldn={() => changeVol(-10)}
+        ontouch={gesture} />
       <div class="tlegs" aria-hidden="true"><i></i><i></i></div>
     </div>
   </div>

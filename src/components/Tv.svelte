@@ -89,19 +89,22 @@
 
 <style>
   .tv {
-    position: absolute;
-    left: 50%;
-    bottom: 17%;
-    transform: translateX(-50%);
-    width: min(86vw, 400px);
+    position: relative;
+    margin: 0 auto;
+    width: min(94vw, 460px);
     z-index: 3;
+  }
+
+  @media (min-aspect-ratio: 1/1) {
+    .tv { width: min(58vw, 420px); }
   }
 
   .cabinet {
     position: relative;
     display: flex;
-    gap: 3%;
-    padding: 4% 4% 3.2%;
+    flex-direction: column;
+    gap: 2%;
+    padding: 3.2% 3.2% 2.4%;
     border-radius: 11px;
     background: linear-gradient(165deg, #4c4c4c 0%, #363636 36%, #262626 70%, #1b1b1b 100%);
     box-shadow:
@@ -122,23 +125,24 @@
   }
 
   .panel {
-    flex: 0 0 20%;
+    flex: 0 0 auto;
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 5px;
-    padding: 2% 0 1%;
-    min-width: 44px;
+    gap: 8px;
+    padding: 2.6% 1.5% 0.4%;
+    min-width: 0;
+    width: 100%;
   }
 
   .brand {
-    font-size: clamp(6px, 1.7vw, 9px);
+    font-size: clamp(6px, 1.8vw, 10px);
     font-weight: 700;
     color: rgba(240, 240, 240, 0.5);
     text-align: center;
     line-height: 1.15;
-    max-width: 100%;
+    white-space: nowrap;
   }
 
   .knobwrap { display: flex; flex-direction: column; align-items: center; gap: 3px; }
@@ -179,8 +183,9 @@
 
   .grille {
     flex: 1 1 auto;
-    width: 70%;
-    min-height: 12px;
+    width: auto;
+    height: clamp(10px, 3vw, 16px);
+    min-height: 0;
     border-radius: 3px;
     background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.6) 0 2px, rgba(255, 255, 255, 0.05) 2px 4px);
     opacity: 0.8;
