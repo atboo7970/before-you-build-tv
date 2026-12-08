@@ -44,8 +44,9 @@ export const QUOTES = [
 ];
 
 // رقم التليفون على موقعه مكتوب +20 100 000 0000 (نموذج مش رقم حقيقي) فمش مستخدم كزر
+// الإيميل متشال مؤقتًا: دومين ramzy.model مش بيتحل (NXDOMAIN) والـmailto كان بيوّدي على لينك ميت.
+// مستنيين عنوان شغال من رمزي، وبعدها يرجع هنا ويتوصل بالأزرار تاني.
 export const CONTACT = {
-  email: 'booking@ramzy.model',
   facebook: 'https://facebook.com/profile.php?id=61596192484061',
   site: 'https://ramzy.rumuze.com'
 };

@@ -610,9 +610,9 @@
         <ul class="pills" aria-label="الخدمات">
           {#each SERVICES.slice(0, 3) as s}<li>{s.t}</li>{/each}
         </ul>
+        <!-- نداء الحجز والإيميل متشالين مؤقتًا: دومين ramzy.model مش بيتحل (NXDOMAIN) واللينك كان ميت. -->
         <div class="hero-cta">
-          <a class="btn solid" href="mailto:{CONTACT.email}">احجز استشارة</a>
-          <button class="btn ghost" type="button" onclick={() => go('work')}>شوف الأعمال</button>
+          <button class="btn solid" type="button" onclick={() => go('work')}>شوف الأعمال</button>
         </div>
       </div>
       <div class="front-table" bind:this={frontTableEl} aria-hidden="true">
@@ -836,8 +836,7 @@
             <span class="paper" use:litRef aria-hidden="true"></span>
             <span class="kicker">تواصل</span>
             <h2>خلّينا نبدأ مشروعك الإعلاني</h2>
-            <p class="body">احجز استشارة سريعة لمناقشة فكرة إعلانك، الإطلالة المناسبة، وتفاصيل التنفيذ.</p>
-            <a class="cta" href="mailto:{CONTACT.email}">{CONTACT.email}</a>
+            <!-- الإيميل ونداء الحجز متشالين مؤقتًا لحد ما يبقى فيه عنوان شغال من رمزي. -->
             <div class="links">
               <a href={CONTACT.facebook} target="_blank" rel="noopener">فيسبوك</a>
               <a href={CONTACT.site} target="_blank" rel="noopener">الموقع الحالي</a>
@@ -854,7 +853,6 @@
               <div class="drawer-card" bind:this={cardEl} aria-hidden={!drawerOpen}>
                 <span class="dc-name">{NAME}</span>
                 <span class="dc-role">{ROLE}</span>
-                <span class="dc-meta">{CONTACT.email}</span>
               </div>
               <button
                 class="drawer"
