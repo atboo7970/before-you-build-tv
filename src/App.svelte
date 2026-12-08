@@ -244,6 +244,7 @@
   <div class="lamp" aria-hidden="true"><i class="cord"></i><i class="shade"></i><i class="bulb"></i></div>
   <div class="floor" aria-hidden="true"></div>
   <div class="tvlight" aria-hidden="true"></div>
+  <div class="vignette" aria-hidden="true"></div>
 
   <div class="scene">
     <div class="table">

@@ -367,3 +367,82 @@ body {
   .table { width: min(78vw, 640px); }
   .tabletop { padding: 16px 0 34px; }
 }
+
+/* a wide, faint falloff at the sides so the room reads as one frame */
+.vignette { display: none; }
+
+/* ---------------- wide screens: a room, not a phone column ---------------- */
+@media (min-width: 900px) {
+  /* one measure drives the set: the table the television stands on */
+  .room {
+    --set: min(70vw, 100vh, 1340px);
+    padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
+  }
+
+  .table { width: var(--set); }
+  .tv { width: calc(var(--set) * 0.66); }
+  .tabletop { padding: 1.3% 0 2.8%; }
+
+  /* the frame keeps the left third, the lamp the right third */
+  .picture {
+    top: 12%;
+    left: 5%;
+    width: clamp(104px, 9.5vw, 176px);
+    border-width: 4px;
+    border-color: #3b3b3b;
+    opacity: 1;
+  }
+
+  .lamp { right: 13%; }
+  .lamp .cord { width: 3px; height: clamp(54px, 10.5vh, 132px); }
+  .lamp .shade {
+    width: clamp(76px, 6.6vw, 122px);
+    height: clamp(36px, 3.2vw, 58px);
+  }
+  .lamp .bulb { width: 14px; height: 10px; }
+  .lamp::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 46vw;
+    height: 30vh;
+    margin-left: -23vw;
+    transform: translateY(-6%);
+    background: radial-gradient(50% 50% at 50% 0%, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02) 42%, transparent 74%);
+    pointer-events: none;
+  }
+
+  .cupring { width: clamp(52px, 4.4vw, 78px); }
+
+
+  .tabletop::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(64% 130% at 50% -10%, rgba(240, 240, 240, 0.14), rgba(230, 230, 230, 0.04) 46%, transparent 72%);
+    opacity: calc(0.35 + var(--glow) * 0.65);
+  }
+
+  .tvlight {
+    top: 8%;
+    width: 92vw;
+    height: 80vh;
+    margin-left: -46vw;
+  }
+
+  .hint { margin-top: 26px; font-size: 14px; padding: 8px 18px; }
+  .foot { margin-top: 12px; font-size: 12.5px; gap: 10px; }
+
+  .vignette {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, rgba(2, 2, 2, 0.55) 0%, rgba(2, 2, 2, 0.22) 14%, transparent 34%, transparent 66%, rgba(2, 2, 2, 0.22) 86%, rgba(2, 2, 2, 0.55) 100%),
+      linear-gradient(180deg, rgba(2, 2, 2, 0.35) 0%, transparent 16%);
+  }
+}
